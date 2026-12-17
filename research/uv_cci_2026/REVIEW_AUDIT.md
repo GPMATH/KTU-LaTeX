@@ -2,11 +2,11 @@
 
 Compiled final PDF compared with source PDF annotations. This is an automated text check, not a substitute for visual inspection of short selected phrases.
 
-- Original pages: 42; revised pages: 24
+- Original pages: 42; revised pages: 53
 - Annotation notes inspected: 114; removal notes: 108
 - Short/ambiguous removals requiring manual visual inspection: 21
 - Longer removals with potential text overlap requiring review: 10
-- Source catalog rows (retained as companion data, not printed): 58
+- Source catalog rows (retained as companion data, not printed): 74
 
 ## Critical checks
 
