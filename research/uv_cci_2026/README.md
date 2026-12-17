@@ -5,7 +5,7 @@
 ## Deliverable and scope
 
 - [`../../main.tex`](../../main.tex): primary LaTeX entry point using the existing KTU cover, contents, lists of figures and tables, and document style. `report.tex` forwards to this same entry point for existing automation.
-- `chapters/`: nine research chapters, covering research questions, source methodology, coating/UV physics, prior work and systems, AI and datasets, original architecture, experimental design, statistics/deployment, and conclusions; appendix includes a complete source index.
+- `chapters/`: five numbered sections covering the research scope; the literature review (coating/UV physics, prior work and systems, algorithms and datasets); the proposed architecture; experimental methodology; and statistical analysis/deployment. The appendix includes a complete source index.
 - `references.bib`: 58 externally verifiable source records from publisher, standards, industrial-vendor and official dataset pages. Refer to CSV source catalog for access status; some conference journal metadata and authors need further full-text bibliographic checking.
 - `sources/source_catalog.csv`: source IDs, publication links, direct/transfer classification, abstract/full-text/official source status and caveats.
 - `sources/evidence_matrix.csv`: initial critical matrix of findings and evidence gaps. Missing results are explicitly blank, not guessed.

@@ -1,4 +1,4 @@
-\section{Algorithms, public datasets and methodological trade-offs}
+\subsection{Algorithms, public datasets and methodological trade-offs}
 \subsection{Classical vision is a necessary baseline}
 For a single known PCB design under controlled UV illumination, classical vision offers a strong, interpretable starting point. Correct dark frames, gain and spatial irradiation; align to fiducials or stable geometric features. Otsu's histogram thresholding is a principled unsupervised baseline \citep{otsu1979}. Geometric alignment can use fiducials and a planar projective transformation with robust RANSAC fitting \citep{fischler1981ransac}; camera intrinsics and lens distortion can be estimated with planar calibration \citep{zhang2000calibration}. Image registration reviews distinguish feature-based from intensity-based matching and the risks from resampling/occlusion \citep{zitova2003registration}.
 

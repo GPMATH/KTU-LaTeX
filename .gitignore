@@ -27,3 +27,6 @@ _config.yml
 .texpadtmp/main.toc
 .texpadtmp/main.toc
 .texpadtmp/main.toc
+
+# Obscured DUT-derived figures (employer-owned imagery) - never push
+research/uv_cci_2026/figures/private/

@@ -1,0 +1,314 @@
+\section{Results}\label{sec:results}
+All results are out-of-fold: every number comes from a test fold whose capture groups were not used for training, model selection or threshold fitting (Eqs.~\ref{eq:cv}, \ref{eq:earlystop}, \ref{eq:fitthr}). Unless noted otherwise, results refer to the 410 UV images, seed 0 and $512\times1024$ input. Square brackets give 95\,\% cluster-bootstrap intervals (Eq.~\ref{eq:bootstrap}).
+
+\subsection{Training behaviour}
+All 66 runs completed. Validation $\mathrm{mIoU}_\mathrm{coat}$ saturates early (Figure~\ref{fig:learning}): SegFormer-B0 reaches its best epoch after 10--27 epochs, and the two CNNs after 12--55. An average $512\times1024$ U-Net run takes about 13~min on the A100 including evaluation; the $256\times512$ and $1024\times2048$ variants take about 5 and 23~min. As expected with only 245 training images per fold, the validation score plateaus long before the training loss stops decreasing. Early stopping (Eq.~\ref{eq:earlystop}) therefore matters more than the epoch budget.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.95\textwidth]{\figdir/results/learning_curves_fold0.png}
+\caption{Learning curves on fold 0: training loss (Eq.~\ref{eq:loss}) and validation $\mathrm{mIoU}_\mathrm{coat}$ (Eq.~\ref{eq:miou}) per epoch for the three networks.}
+\label{fig:learning}
+\end{figure}
+
+\subsection{Pixel-level segmentation (E1)}
+\begin{table}[htbp]\centering\footnotesize
+\caption{Test $\mathrm{mIoU}_\mathrm{coat}$ per outer fold (E1, UV). Best per column in bold.}\label{tab:e1folds}
+\begin{tabular}{l*{5}{c}c}\toprule
+Model & Fold 0 & Fold 1 & Fold 2 & Fold 3 & Fold 4 & Mean $\pm$ SD\\\midrule
+Otsu threshold & .605 & .633 & .634 & .702 & .763 & .668 $\pm$ .064\\
+Global threshold & .858 & .840 & .872 & .891 & .887 & .870 $\pm$ .021\\
+DeepLabV3+ / MobileNetV3 & .953 & .950 & .953 & .961 & .951 & .954 $\pm$ .004\\
+SegFormer-B0 & .961 & .960 & \textbf{.963} & .965 & .952 & .960 $\pm$ .005\\
+U-Net / ResNet-34 & \textbf{.964} & .958 & .962 & \textbf{.966} & \textbf{.963} & \textbf{.963 $\pm$ .003}\\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=.82\textwidth,height=5.6cm,xlabel={outer test fold $k$},ylabel={test $\mathrm{mIoU}_\mathrm{coat}$},
+ xtick={0,1,2,3,4},ymin=0.58,ymax=1.0,legend columns=5,legend style={font=\scriptsize,draw=none,fill=none,at={(0.5,1.03)},anchor=south},
+ grid=major,grid style={gray!20},tick label style={font=\footnotesize},label style={font=\footnotesize}]
+\addplot[mark=triangle*,gray] coordinates {(0,.605)(1,.633)(2,.634)(3,.702)(4,.763)};
+\addplot[mark=diamond*,orange!80!black] coordinates {(0,.858)(1,.840)(2,.872)(3,.891)(4,.887)};
+\addplot[mark=square*,blue!70!black] coordinates {(0,.953)(1,.950)(2,.953)(3,.961)(4,.951)};
+\addplot[mark=*,teal] coordinates {(0,.961)(1,.960)(2,.963)(3,.965)(4,.952)};
+\addplot[mark=pentagon*,red!70!black,thick] coordinates {(0,.964)(1,.958)(2,.962)(3,.966)(4,.963)};
+\legend{Otsu,Global threshold,DeepLabV3+,SegFormer-B0,U-Net}
+\end{axis}
+\end{tikzpicture}
+\caption{Per-fold test $\mathrm{mIoU}_\mathrm{coat}$ (Table~\ref{tab:e1folds}). The three networks lie within $0.012$ of each other on every fold. The fold-to-fold SD of the classical methods is about 4--20 times larger.}
+\label{fig:folds}
+\end{figure}
+
+\begin{table}[htbp]\centering\footnotesize
+\caption{Pooled pixel and image metrics (E1, UV, 5 folds). $\bar s$ = mean per-image score (Section~\ref{sec:boardrule}); ECE from Eq.~\ref{eq:ece}; $P$ = parameters.}\label{tab:e1pixel}
+\begin{tabular}{lcccccc}\toprule
+Model & $\mathrm{IoU}_\mathrm{present}$ & $\mathrm{IoU}_\mathrm{absent}$ & $\mathrm{mIoU}_\mathrm{coat}$ & $\bar s$ [95\,\% CI] & ECE & $P$ (M)\\\midrule
+Otsu & .648 & .687 & .668 & .809 [.691, .934] & .099 & 0\\
+Global threshold & .842 & .897 & .870 & .920 [.898, .940] & .019 & 0\\
+DeepLabV3+ & .968 & .940 & .954 & .942 [.926, .956] & .010 & 4.7\\
+SegFormer-B0 & .972 & .949 & .960 & .950 [.940, .961] & \textbf{.006} & 3.7\\
+U-Net & \textbf{.977} & .948 & \textbf{.963} & \textbf{.952 [.940, .964]} & .007 & 24.4\\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.95\textwidth]{\figdir/results/E1_main_comparison.png}
+\caption{E1 comparison of pixel and board metrics across the five methods (bar = mean over folds; dots = individual folds).}
+\label{fig:e1comp}
+\end{figure}
+
+\paragraph{Paired comparisons.} Table~\ref{tab:paired} lists the paired cluster-bootstrap differences (Eqs.~\ref{eq:bootstrap}--\ref{eq:pvalue}). U-Net and SegFormer both beat DeepLabV3+ in segmentation quality, and U-Net does so on all five folds, but they cannot be separated from each other. The networks outperform Otsu on both metrics. Against the \emph{global} threshold, only U-Net's segmentation advantage excludes zero; SegFormer's board-accuracy advantage ($+0.059$, $p=0.052$) is borderline. For scale, seed variability on fold 0 (E2) is only $\mathrm{SD}=0.001$--$0.002$ in $\mathrm{mIoU}_\mathrm{coat}$, so a $+0.010$ gap between architectures is about five seed SDs. In board accuracy, however, seed variability is large: on fold 0 SegFormer reaches 0.89 with one seed and 0.82 with another.
+
+\begin{table}[htbp]\centering\footnotesize
+\caption{Paired cluster-bootstrap differences $A-B$ (pooled, $2000$ resamples). Bold: CI excludes $0$.}\label{tab:paired}
+\begin{tabular}{llcc cc}\toprule
+& & \multicolumn{2}{c}{$\Delta\bar s$ (segmentation)} & \multicolumn{2}{c}{$\Delta$ condition accuracy}\\\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+$A$ & $B$ & diff [95\,\% CI] & $p$ & diff [95\,\% CI] & $p$\\\midrule
+U-Net & DeepLabV3+ & \textbf{+.010 [.006, .015]} & $<$.001 & +.022 [$-$.012, .064] & .30\\
+SegFormer & DeepLabV3+ & \textbf{+.008 [.003, .014]} & $<$.001 & +.027 [$-$.031, .082] & .43\\
+U-Net & SegFormer & +.002 [$-$.003, .006] & .39 & $-$.005 [$-$.057, .050] & .85\\
+U-Net & Global thr. & \textbf{+.032 [.002, .063]} & .039 & +.054 [$-$.038, .145] & .25\\
+SegFormer & Global thr. & +.030 [$-$.001, .061] & .058 & +.059 [.000, .118] & .052\\
+DeepLabV3+ & Global thr. & +.022 [$-$.010, .054] & .20 & +.032 [$-$.057, .127] & .51\\
+U-Net & Otsu & \textbf{+.144 [.024, .272]} & .022 & \textbf{+.298 [.143, .443]} & $<$.001\\
+Global thr. & Otsu & \textbf{+.111 [.016, .210]} & .027 & \textbf{+.244 [.134, .363]} & $<$.001\\
+\bottomrule\end{tabular}
+\end{table}
+
+\paragraph{Qualitative behaviour.} Figure~\ref{fig:qual} shows U-Net predictions on fold-0 test boards. The coating boundaries around components are reproduced at the resolution of the label. Errors concentrate in thin bands at coating edges, which are exactly the pixels the ignore band (Eq.~\ref{eq:uvlabel}) excluded from training, and the predictive entropy (Eq.~\ref{eq:entropy}) is high precisely there and along the board edge. The network also labels the board edge band (ignored in the ground truth) as \emph{absent}, which is correct in practice. On the uncoated board, predicted coverage is $\hat C=0.0002$.
+
+\begin{figure}[htbp]\centering
+\privfig{fig_qualitative_unet.png}{\textwidth}
+\caption{U-Net (fold 0) on held-out UV boards, one row per board. Columns: obscured input; ground truth with true coverage $C$; prediction with predicted coverage $\hat C$ (Eq.~\ref{eq:coverage}); error map (grey = correct, light grey = ignored, orange = present predicted absent, violet = absent predicted present); normalised entropy $H$ (Eq.~\ref{eq:entropy}, black $=0$, white $=1$) with board mean $\bar H$.}
+\label{fig:qual}
+\end{figure}
+
+\paragraph{Calibration.} All three networks are well calibrated at the pixel level ($\mathrm{ECE}\le0.010$, Figure~\ref{fig:reliability}). The reliability curves lie close to the diagonal. The pseudo-probabilities of the Otsu baseline (Eq.~\ref{eq:softthr}) are poorly calibrated ($\mathrm{ECE}=0.099$). This matters for the review rule: entropy is meaningful only if the probabilities are.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.62\textwidth]{\figdir/results/E1_reliability.png}
+\caption{Pixel reliability diagram (fold 0, test): accuracy against confidence in 15 bins (Eq.~\ref{eq:ece}).}
+\label{fig:reliability}
+\end{figure}
+
+\subsection{Coverage estimation}
+Predicted coverage tracks true coverage closely (Figure~\ref{fig:covscatter}). The mean absolute error $\overline{|\hat C-C|}$ is $0.044$ [0.027, 0.063] for U-Net, $0.046$ for SegFormer, $0.048$ for DeepLabV3+, $0.062$ for the global threshold and $0.182$ for Otsu. On coated boards the coverage error is larger ($0.07$--$0.08$ for the networks), and in the inspected examples it is an \emph{underestimate} (Figure~\ref{fig:qual}). The likely reason is that the networks classify the ignored board-edge band as absent, which enlarges the denominator of $\hat C$. The board thresholds (Eq.~\ref{eq:fitthr}) absorb this bias: for the networks they are $t_\mathrm{lo}=0.01$--$0.02$ and $t_\mathrm{hi}=0.54$--$0.59$ across folds, compared with $t_\mathrm{lo}=0.16$--$0.45$ and $t_\mathrm{hi}=0.57$--$0.65$ for the global threshold.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.75\textwidth]{\figdir/results/E1_coverage_scatter.png}
+\caption{Predicted against true coverage (Eq.~\ref{eq:coverage}), pooled over test folds, coloured by condition.}
+\label{fig:covscatter}
+\end{figure}
+
+\subsection{Board-level decisions}
+\begin{table}[htbp]\centering\footnotesize
+\caption{Board-level results (pooled out-of-fold, 410 UV boards). NOK = partial or no coating. Sensitivity = NOK detected; specificity = proper boards accepted.}\label{tab:board}
+\begin{tabular}{lccc}\toprule
+Model & Condition accuracy & Sensitivity (NOK) & Specificity\\\midrule
+Otsu & .500 [.380, .615] & .790 [.638, .914] & .552 [.333, .781]\\
+Global threshold & .744 [.633, .844] & .819 [.661, .952] & .642 [.531, .772]\\
+DeepLabV3+ & .776 [.669, .877] & .862 [.737, .963] & .605 [.543, .688]\\
+SegFormer-B0 & \textbf{.802 [.704, .892]} & \textbf{.880 [.755, .973]} & .642 [.580, .719]\\
+U-Net & .798 [.695, .889] & .862 [.729, .961] & \textbf{.672 [.556, .787]}\\
+\midrule
+Oracle (true $C$) & .744 & -- & --\\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\footnotesize
+\caption{Condition confusion matrices (rows = true, columns = predicted), pooled over folds.}\label{tab:confusion}
+\begin{tabular}{l ccc c ccc}\toprule
+& \multicolumn{3}{c}{U-Net} && \multicolumn{3}{c}{Global threshold}\\\cmidrule(lr){2-4}\cmidrule(lr){6-8}
+True $\downarrow$ / Pred.\ $\rightarrow$ & none & partial & proper && none & partial & proper\\\midrule
+No coating (157) & \textbf{156} & 1 & 0 && \textbf{151} & 6 & 0\\
+Partial (119) & 0 & \textbf{81} & 38 && 1 & \textbf{68} & 50\\
+Proper (134) & 0 & 44 & \textbf{90} && 0 & 48 & \textbf{86}\\
+\bottomrule\end{tabular}
+\end{table}
+
+Table~\ref{tab:confusion} and Figure~\ref{fig:conf} show where the errors are. \emph{Uncoated} boards are recognised almost perfectly (U-Net 156/157 $=$ 99.4\,\%, SegFormer 157/157). Essentially all errors are confusions between \emph{partial} and \emph{proper}: per-folder accuracies are 0.68 (partial) and 0.67 (proper) for U-Net, and 0.72 and 0.64 for SegFormer. In E1, no coated board was ever called uncoated by a network.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.95\textwidth]{\figdir/results/E1_condition_confusion.png}
+\caption{Condition confusion matrices of all E1 methods (pooled).}
+\label{fig:conf}
+\end{figure}
+
+\subsubsection{Why partial and proper are confused: a separability analysis}
+The errors come from the decision variable rather than from segmentation. Consider the \emph{true} coverage $C$ of the two coated conditions (Table~\ref{tab:inventory}, Figure~\ref{fig:overlap}). The empirical moments are
+\begin{equation}
+C\mid\text{partial}:\ \hat\mu_1=0.599,\ \hat\sigma_1=0.080\ (n=119),\qquad
+C\mid\text{proper}:\ \hat\mu_2=0.645,\ \hat\sigma_2=0.065\ (n=134).
+\label{eq:covmoments}
+\end{equation}
+Three standard separability measures follow. The sensitivity index is
+\begin{equation}
+d'=\frac{|\hat\mu_2-\hat\mu_1|}{\sqrt{\tfrac12(\hat\sigma_1^2+\hat\sigma_2^2)}}=0.64 .
+\label{eq:dprime}
+\end{equation}
+Under a Gaussian model with equal priors and variances, the Bayes error of the best single threshold is
+\begin{equation}
+P_e^\star=\Phi\!\Big(-\frac{d'}{2}\Big)=\Phi(-0.32)\approx0.375,
+\label{eq:bayeserr}
+\end{equation}
+and the Bhattacharyya distance with its error bound is
+\begin{equation}
+D_B=\frac{(\hat\mu_1-\hat\mu_2)^2}{4(\hat\sigma_1^2+\hat\sigma_2^2)}+\frac12\ln\frac{\hat\sigma_1^2+\hat\sigma_2^2}{2\hat\sigma_1\hat\sigma_2}=0.061,\qquad P_e\le\tfrac12e^{-D_B}=0.47 .
+\label{eq:bhatt}
+\end{equation}
+Empirically, the area under the ROC curve of $C$ for proper against partial is
+\begin{equation}
+\mathrm{AUC}=\frac{1}{n_1n_2}\sum_{i\in\text{partial}}\sum_{j\in\text{proper}}\Big(\mathbb{1}[C_j>C_i]+\tfrac12\mathbb{1}[C_j=C_i]\Big)=0.658,
+\label{eq:auc}
+\end{equation}
+and the best in-sample threshold ($C=0.587$) separates the two coated classes with only 61.7\,\% accuracy, in line with Eq.~\eqref{eq:bayeserr}. Adding the perfectly separable uncoated boards gives an expected 3-class ceiling of $(157+0.617\cdot253)/410\approx0.76$ for \emph{any} rule on true coverage. This agrees with the leave-one-fold-out oracle accuracy of $0.744$ in Table~\ref{tab:board}.
+
+The networks therefore reach $0.80$, \emph{above} the ceiling of perfect coverage measurement (Figure~\ref{fig:oracle}). Their predicted $\hat C$ must carry information beyond the labelled coverage: the coating's appearance, its texture or its spatial distribution differs between the two coating sessions in ways that a scalar share of fluorescent pixels does not capture. Part of this information may be session-specific (illumination, board batch) rather than coating-specific; Section~\ref{sec:discussion} returns to this caveat.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{.49\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\textwidth,height=5cm,xmin=0.3,xmax=0.95,ymin=0,domain=0.3:0.95,samples=120,
+ xlabel={coverage $C$},ylabel={density},legend style={font=\scriptsize,draw=none,fill=none,at={(0.02,0.98)},anchor=north west},
+ tick label style={font=\scriptsize},label style={font=\footnotesize}]
+\addplot[orange!85!black,thick,fill=orange,fill opacity=.15] {exp(-(x-0.599)^2/(2*0.080^2))/(0.080*sqrt(2*pi))} \closedcycle;
+\addplot[green!50!black,thick,fill=green!60!black,fill opacity=.15] {exp(-(x-0.645)^2/(2*0.065^2))/(0.065*sqrt(2*pi))} \closedcycle;
+\draw[red,dashed] (axis cs:0.587,0) -- (axis cs:0.587,6.3);
+\legend{{partial $\mathcal{N}(0.599,0.080^2)$},{proper $\mathcal{N}(0.645,0.065^2)$}}
+\end{axis}
+\end{tikzpicture}
+\caption{Gaussian model of Eq.~\eqref{eq:covmoments}; dashed: best threshold.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{\figdir/results/fig_coverage_overlap.png}
+\caption{Empirical distributions of true coverage.}
+\end{subfigure}
+\caption{Overlap of true coverage between partially and properly coated UV boards ($d'=0.64$, AUC $=0.66$).}
+\label{fig:overlap}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.75\textwidth]{\figdir/results/fig_board_accuracy_vs_oracle.png}
+\caption{Board condition accuracy of each method against the oracle that thresholds the \emph{true} coverage (dashed).}
+\label{fig:oracle}
+\end{figure}
+
+\subsection{Uncertainty-based review}
+\begin{table}[htbp]\centering\footnotesize
+\caption{Risk--coverage (Eq.~\ref{eq:review_rule}): error rate (\%) of the remaining automatic decisions when the fraction $\rho$ of most uncertain boards goes to manual review (pooled).}\label{tab:riskcov}
+\begin{tabular}{lccccc}\toprule
+Model & $\rho=0$ & $0.1$ & $0.2$ & $0.3$ & $0.5$\\\midrule
+Global threshold & 25.6 & 24.4 & 23.5 & 20.6 & 16.6\\
+DeepLabV3+ & 22.4 & 20.3 & 17.4 & 14.3 & \textbf{5.4}\\
+SegFormer-B0 & 19.8 & \textbf{17.6} & \textbf{14.6} & \textbf{13.6} & 7.3\\
+U-Net & 20.2 & 19.8 & 16.5 & 15.0 & 6.3\\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{.49\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=\textwidth,height=5.2cm,xlabel={review fraction $\rho$},ylabel={$\mathrm{Risk}(\rho)$ (\%)},
+ xmin=0,xmax=0.5,ymin=0,ymax=28,legend style={font=\scriptsize,draw=none,fill=none,at={(0.02,0.02)},anchor=south west},
+ grid=major,grid style={gray!20},tick label style={font=\scriptsize},label style={font=\footnotesize}]
+\addplot[mark=diamond*,orange!80!black] coordinates {(0,25.6)(0.1,24.4)(0.2,23.5)(0.3,20.6)(0.5,16.6)};
+\addplot[mark=square*,blue!70!black] coordinates {(0,22.4)(0.1,20.3)(0.2,17.4)(0.3,14.3)(0.5,5.4)};
+\addplot[mark=*,teal] coordinates {(0,19.8)(0.1,17.6)(0.2,14.6)(0.3,13.6)(0.5,7.3)};
+\addplot[mark=pentagon*,red!70!black,thick] coordinates {(0,20.2)(0.1,19.8)(0.2,16.5)(0.3,15.0)(0.5,6.3)};
+\legend{Global thr.,DeepLabV3+,SegFormer,U-Net}
+\end{axis}
+\end{tikzpicture}
+\caption{Table~\ref{tab:riskcov} as curves.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{.49\textwidth}\centering
+\includegraphics[width=\textwidth]{\figdir/results/E1_risk_coverage.png}
+\caption{Pipeline output (per model).}
+\end{subfigure}
+\caption{Selective review. With the networks, the error rate of automatic decisions falls by a factor of 2.7--4.1 when half the boards go to review. With the threshold baseline it falls by only a factor of about 1.5.}
+\label{fig:riskcov}
+\end{figure}
+
+Network entropy is a useful review signal. Routing the 30\,\% most uncertain boards to an operator reduces U-Net's automatic error from 20.2\,\% to 15.0\,\%, and routing 50\,\% reduces it to 6.3\,\% (Table~\ref{tab:riskcov}). At $\rho=0.5$ the relative risk reduction is
+\begin{equation}
+\begin{gathered}
+\mathrm{RRR}(\rho)=1-\frac{\mathrm{Risk}(\rho)}{\mathrm{Risk}(0)},\qquad\text{at }\rho=0.5:\\
+\mathrm{RRR}_\text{U-Net}=0.69,\quad \mathrm{RRR}_\text{DLV3+}=0.76,\quad \mathrm{RRR}_\text{SegFormer}=0.63,\quad \mathrm{RRR}_\text{global}=0.35 .
+\end{gathered}
+\label{eq:rrr}
+\end{equation}
+Almost all errors are partial/proper confusions, so the steep curves imply that entropy concentrates on exactly those boards, as expected of a calibrated model near the class boundary $t_\mathrm{hi}$.
+
+\subsection{Ablations (E2--E5)}
+\begin{table}[htbp]\centering\footnotesize
+\caption{U-Net ablations. Pixel metric = fold mean $\pm$ SD; board metrics pooled out-of-fold. Reference row = E1 U-Net.}\label{tab:ablation}
+\begin{tabular}{llcccc}\toprule
+Exp. & Change & $\mathrm{mIoU}_\mathrm{coat}$ & Cond.\ acc. & Sens. & Spec.\\\midrule
+E1 & reference ($512\times1024$, CE+Dice, aug., ImageNet) & .963 $\pm$ .003 & .798 & .862 & .672\\
+E3 & input $256\times512$ ($\approx148~\mu$m/px) & .951 $\pm$ .005 & .793 & .859 & .657\\
+E3 & input $1024\times2048$ ($\approx37~\mu$m/px) & .956 $\pm$ .008 & .793 & .870 & .672\\
+E5 & no ImageNet pre-training & .957 $\pm$ .009 & .822 & .880 & .702\\
+E5 & CE only ($\lambda=0$) & .962 $\pm$ .006 & .802 & .906 & .605\\
+E5 & no augmentation & \textbf{.982 $\pm$ .004} & .756 & .888 & .515\\\midrule
+E4 & white light only (291 images) & .971 $\pm$ .010 & .990 & .975 & 1.000\\
+E4 & UV + white light (701 images) & .962 $\pm$ .005 & .853 & .926 & .788\\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.95\textwidth]{\figdir/results/fig_ablations.png}
+\caption{Ablation summary: pixel $\mathrm{mIoU}_\mathrm{coat}$ and board condition accuracy for E1 and the ablations.}
+\label{fig:ablations}
+\end{figure}
+
+\paragraph{Resolution (E3).} Halving the input to $\approx148~\mu$m/px costs $0.012$ $\mathrm{mIoU}_\mathrm{coat}$ but no board accuracy. Doubling it to $\approx37~\mu$m/px gains nothing ($0.956$), costs roughly 2--5$\times$ the GPU latency (33.7~ms against 7.4--14.6~ms on the shared GPU) and needs about twice the training time. For coverage-level decisions, $512\times1024$ is sufficient. The resolution argument of Eq.~\eqref{eq:sampling_values} becomes relevant only for small-defect detection.
+
+\paragraph{Pre-training and loss (E5).} Training from scratch reaches nearly the same segmentation quality ($0.957$) and slightly \emph{higher} board accuracy ($0.822$), within the bootstrap uncertainty. The domain (fluorescence on one board design) is narrow enough that ImageNet features are a convenience, not a necessity. Removing the Dice term changes little in segmentation. It shifts the operating point towards sensitivity (0.906) at the cost of specificity (0.605).
+
+\paragraph{Augmentation and the label shortcut (E5).} Without augmentation the model reaches the \emph{highest} pixel score of all experiments ($0.982$), yet the \emph{lowest} board specificity (0.515). The UV labels were generated by a green-channel threshold (Eq.~\ref{eq:uvlabel}). A model that is never shown brightness, gamma or channel perturbations can learn that threshold almost exactly, which maximises agreement with the labels without improving the board decision. Formally, if $y=\mathbb{1}[g>t^\star]$ and the model learns $\hat y=\mathbb{1}[\hat g>\hat t]$, the pixel agreement approaches $1$ as $\hat t\to t^\star$, whatever the board-level relevance of $t^\star$. Photometric augmentation (Eq.~\ref{eq:photometric}) removes this shortcut by making the threshold position unreliable. \emph{Pixel agreement with threshold-derived labels is therefore not a valid model-selection criterion for this task.}
+
+\paragraph{Illumination (E4).} On white-light images alone, U-Net reaches 99.0\,\% condition accuracy and perfect specificity, although the coating is barely visible to a human. The white-light labels follow the folder (Eq.~\ref{eq:folderpolicy}), and each condition was photographed in one session. The model can thus separate the two folders by session cues (lighting, board placement, batch appearance) without seeing coating. This result is confounded and must not be read as ``white light suffices''. Mixing UV and white light (E4\_all) gives 0.853 accuracy overall, but its UV-only part does not improve: proper-board accuracy actually drops to 0.51 (Table~\ref{tab:perfolder}).
+
+\begin{table}[htbp]\centering\footnotesize
+\caption{Condition accuracy per acquisition folder (pooled out-of-fold).}\label{tab:perfolder}
+\begin{tabular}{lccccc}\toprule
+Model / experiment & UV none & UV partial & UV proper & White none & White proper\\\midrule
+Global threshold (E1) & .962 & .571 & .642 & -- & --\\
+DeepLabV3+ (E1) & .994 & .681 & .605 & -- & --\\
+SegFormer-B0 (E1) & 1.000 & .723 & .642 & -- & --\\
+U-Net (E1) & .994 & .681 & .672 & -- & --\\
+U-Net scratch (E5) & 1.000 & .723 & .702 & -- & --\\
+U-Net UV + white (E4) & 1.000 & .740 & .515 & .941 & 1.000\\
+U-Net white only (E4) & -- & -- & -- & .975 & 1.000\\
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{Inference cost}
+\begin{table}[htbp]\centering\footnotesize
+\caption{Batch-1 inference latency for a $512\times1024$ input (Eq.~\ref{eq:latency}). CPU = AMD EPYC 7452 with restricted thread count; GPU = shared A100 (indicative only).}\label{tab:latency}
+\begin{tabular}{lcccccc}\toprule
+& \multicolumn{2}{c}{CPU, 4 threads} & \multicolumn{2}{c}{CPU, 8 threads} & GPU & \\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & median & p99 & median & p99 & median & Board acc.\\\midrule
+DeepLabV3+ & \textbf{316 ms} & 340 ms & \textbf{232 ms} & 251 ms & $\approx$7--10 ms & .776\\
+U-Net & 712 ms & 726 ms & 455 ms & 479 ms & $\approx$7--15 ms & .798\\
+SegFormer-B0 & 1177 ms & 1223 ms & 846 ms & 860 ms & $\approx$8--23 ms & .802\\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.72\textwidth]{\figdir/results/fig_accuracy_vs_latency.png}
+\caption{Accuracy--latency trade-off (CPU, 4 threads). DeepLabV3+ is about $2.3\times$ faster than U-Net for a 2.2-point loss in board accuracy. SegFormer, despite the fewest parameters, is the slowest on CPU, most likely because its stride-4 attention and MLP decoder are memory-bound.}
+\label{fig:acclat}
+\end{figure}
+
+All three networks meet a one-second budget per board on four server cores. The parameter count is a poor predictor of CPU latency: SegFormer-B0 has 6.6$\times$ fewer parameters than U-Net but is 1.7$\times$ slower. Loading the U-Net and running its first inference costs 1.78~s, so the station must load the model once at start-up, not per board. These figures exclude image transfer, cropping and the PLC handshake. The office-PC measurement required by the methodology is still outstanding \confirm{factory PC model and measured cycle time}.
+
+\subsection{Summary of findings}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Segmentation.} The three networks segment coating with $\mathrm{mIoU}_\mathrm{coat}=0.954$--$0.963$, $\approx0.09$ above the best threshold method and $\approx0.29$ above Otsu, with good calibration ($\mathrm{ECE}\le0.01$). U-Net and SegFormer are statistically tied and both beat DeepLabV3+.
+\item \textbf{Uncoated boards.} Boards without coating are detected almost perfectly (99--100\,\%), and no coated board was called uncoated. For a go/no-go check of whether \emph{any} coating was applied, the system is ready to pilot.
+\item \textbf{Partial against proper.} The two coated conditions are confused about one time in three. The cause is that their true coverage distributions overlap ($d'=0.64$, Bayes error $\approx0.38$), not that segmentation fails. The networks already exceed the oracle ceiling of a coverage-only rule (0.80 against 0.74).
+\item \textbf{Review.} Entropy-based review is effective: routing 30\,\% of boards to an operator reduces the automatic error by a quarter, and routing 50\,\% by two-thirds or more.
+\item \textbf{Cost.} About 0.3~s (DeepLabV3+) to 0.7~s (U-Net) per board on four CPU cores.
+\item \textbf{Methodological.} Pixel metrics against threshold-derived labels reward shortcut learning (E5 no-augmentation), and white-light results are confounded by session (E4).
+\end{enumerate}

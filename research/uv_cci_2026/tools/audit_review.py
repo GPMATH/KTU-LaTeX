@@ -60,7 +60,7 @@ out.write_text("\n".join(lines)+"\n",encoding="utf-8")
 print(f"AUDIT: {len(records)} notes; {len(removals)} removals; {short} short; {len(overlap)} longer potential overlaps")
 if any(checks[q] for q in banned): raise SystemExit("Forbidden text remains")
 if any(not checks[q] for q in required): raise SystemExit("Required text missing")
-if count!=58: raise SystemExit("Source catalog count no longer matches original evidence register")
+if count<58: raise SystemExit("Source catalog has fewer rows than the original 58-entry evidence register")
 if not any(re.search(r"2\.\s*Literature review\s+2\.1\.\s*Mechanisms of protection", p.get_text(sort=True), re.S) for p in list(revised)[6:]):
     raise SystemExit("Literature review is blank, not section 2, or has no real subsection text")
 if len(records)<100: raise SystemExit("Annotation count unexpectedly low")

@@ -1,0 +1,57 @@
+\section{Discussion, threats to validity and next steps}\label{sec:discussion}
+\subsection{Interpretation with respect to the research questions}
+\paragraph{Is learned segmentation better than thresholding?} Yes, with a caveat about the size of the gain. In pixel quality the networks gain $\approx0.09$ $\mathrm{mIoU}_\mathrm{coat}$ over a threshold that was optimised on the training data and given the board for free. They are also an order of magnitude more stable across folds (SD $0.003$--$0.005$ against $0.021$). In board accuracy the gain over the global threshold is $0.03$--$0.06$ and not significant at the current sample size (Table~\ref{tab:paired}). A threshold-based station \emph{with} reliable board localisation would be a reasonable first step. In practice, localisation is part of what the networks provide: they predict the board region themselves, whereas the classical baselines here were given an oracle board.
+
+\paragraph{Which architecture?} U-Net/ResNet-34 and SegFormer-B0 are statistically tied and better calibrated and more accurate than DeepLabV3+/MobileNetV3. DeepLabV3+ is $2.3\times$ faster on CPU. Let $\Pi(m)$ be the expected cost per board, with $c_\mathrm{FN}$ the cost of releasing a NOK board, $c_\mathrm{FP}$ the cost of rejecting a good one, $c_\mathrm{R}$ the cost of a manual review and $\pi$ the NOK prevalence. Then
+\begin{equation}
+\Pi(m,\rho)=\pi\,(1-\mathrm{Sens}_m)\,c_\mathrm{FN}+(1-\pi)(1-\mathrm{Spec}_m)\,c_\mathrm{FP}+\rho\,c_\mathrm{R},
+\label{eq:cost}
+\end{equation}
+where sensitivity and specificity are those of the automatic decisions remaining after review rate $\rho$. Equation~\eqref{eq:cost} makes the choice explicit. Because escaped NOK boards are usually far more expensive ($c_\mathrm{FN}\gg c_\mathrm{FP}$), the model with the highest sensitivity at an acceptable review rate should be chosen, provided its p99 latency fits the takt time. On present evidence that is U-Net or SegFormer, with DeepLabV3+ as the fallback for a very slow PC \confirm{cost ratio $c_\mathrm{FN}/c_\mathrm{FP}$ and takt time}.
+
+\paragraph{Does UV fluorescence matter?} The UV images make the coating \emph{measurable} as coverage (Figure~\ref{fig:green_hist}). The near-perfect white-light result (E4) is confounded by session and should not be cited as evidence that white light suffices. A valid comparison needs the \emph{same} physical boards photographed under both illuminations within one session, with condition labels from the process record.
+
+\subsection{Threats to validity}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Grouping by time block rather than physical board.} No board identifiers were recorded. If one physical board appears in several time blocks, the out-of-fold estimates are optimistic. The effective sample size is unknown: with $n_b$ boards and $m$ photographs each, and intra-board correlation $\rho_\mathrm{icc}$, the design effect is
+\begin{equation}
+n_\mathrm{eff}=\frac{n_b\,m}{1+(m-1)\,\rho_\mathrm{icc}},
+\label{eq:designeffect}
+\end{equation}
+which approaches $n_b$ when $\rho_\mathrm{icc}\to1$. If, for example, the 410 UV photographs came from 30 boards, the true evidence would be closer to 30 independent observations than to 410 \confirm{number of physical boards}. The cluster bootstrap partially accounts for this, but only at the level of the 15 time-block groups.
+\item \textbf{One session per condition.} Each condition was captured in a single session, so condition is confounded with session (illumination set-up, ambient light, board batch). Part of the 0.80 board accuracy may be session recognition, as E4 shows extremely for white light. The decisive test is a new session with fresh boards of all three conditions, evaluated without any retraining.
+\item \textbf{Label circularity.} The UV labels derive from a green threshold (Eq.~\ref{eq:uvlabel}), so pixel metrics partly measure agreement with that rule. The global baseline is evaluated against its own construction, and the E5 no-augmentation result shows how a model can exploit this. Independent labels, such as a second annotator or a different modality such as white-light microscopy of cross-sections, would remove the circularity. The Cohen's~$\kappa$ between annotators,
+\begin{equation}
+\kappa=\frac{p_o-p_e}{1-p_e},
+\label{eq:kappa}
+\end{equation}
+with observed agreement $p_o$ and chance agreement $p_e$, should be reported on a sample of at least 30 boards.
+\item \textbf{Definition of ``proper''.} About 36\,\% of a properly coated board is labelled \emph{absent}. Without the coating plan (regions $R$, $K$, $A$, $U$ of the proposed architecture), ``coverage'' mixes intended keep-out areas with genuine misses. This is the main reason why partial and proper overlap (Eqs.~\ref{eq:dprime}--\ref{eq:auc}). With a registered coating plan, the decision variable becomes the must-coat ratio $C_R$ instead of the global $C$, and the overlap should shrink substantially, since the keep-out pixels no longer dilute the evidence.
+\item \textbf{Optics not standardised.} The photographs were not taken with the dark-frame, flat-field (Eq.~\ref{eq:flatfield}) and fixed-geometry protocol proposed earlier. Photometric augmentation compensates statistically, not physically.
+\item \textbf{Small-defect scope.} At $\approx74~\mu$m/px the system is not designed to find bubbles or voids of a few hundred micrometres (Eq.~\ref{eq:sampling_values}). Its claims are limited to coverage.
+\end{enumerate}
+
+\subsection{What is missing for a complete thesis evaluation}
+\begin{table}[htbp]\centering\footnotesize
+\caption{Open items, by priority.}\label{tab:missing}
+\begin{tabularx}{\textwidth}{c X X}\toprule
+\# & Item & Why it is needed\\\midrule
+1 & Physical board IDs (sticker / QR) and a \texttt{--board-map} re-run & Leakage-free splits and a correct $n_\mathrm{eff}$ (Eq.~\ref{eq:designeffect})\\
+2 & Independent test session: fresh boards of all conditions, new day & Separates coating recognition from session recognition\\
+3 & Coating plan (keep-out map) registered to the board image & Replaces $C$ by $C_R$, $C_K$; expected to resolve most partial/proper confusion\\
+4 & Second annotator on $\ge30$ boards & Label reliability $\kappa$ (Eq.~\ref{eq:kappa}), less circularity\\
+5 & Lamp, filter, camera and exposure documented; dark/flat frames & Reproducibility; Eq.~\eqref{eq:flatfield}\\
+6 & Factory-PC latency including I/O and PLC handshake & Feasibility against the real takt time\\
+7 & Controlled defects (masked areas, voids) with measured size & Defect-level sensitivity, not only coverage\\
+\bottomrule\end{tabularx}
+\end{table}
+
+\subsection{Conclusions}
+A complete, reproducible pipeline was built and run end to end. It comprises an annotation application with threshold, GrabCut and review tools, a leakage-aware dataset export, and a training and evaluation package with cluster-bootstrap statistics. Run on 701 reviewed images of one board design, it shows that:
+\begin{itemize}[leftmargin=*]
+\item convolutional and transformer segmentation networks map UV-fluorescent coating with $\mathrm{mIoU}_\mathrm{coat}\approx0.96$ and are well calibrated;
+\item boards without coating are recognised with 99--100\,\% accuracy, while partial and proper coating are separated with about two-thirds accuracy each, for an overall three-class accuracy of about $0.80$;
+\item the limit on the three-class decision lies in the \emph{definition of the decision variable}, a global coverage ratio without a coating plan, not in the segmentation, because the networks already exceed the oracle ceiling of that variable;
+\item entropy-based review provides an effective safety valve, and CPU inference costs well under one second per board.
+\end{itemize}
+The next step is therefore not a larger network, but better \emph{evidence}: physical board IDs, an independent session and a registered coating plan. These are exactly the elements of the reference-aware architecture proposed in Figure~\ref{fig:architecture}.
