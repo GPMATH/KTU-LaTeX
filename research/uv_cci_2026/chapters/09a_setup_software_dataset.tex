@@ -1,19 +1,20 @@
 % ---------------------------------------------------------------------------
 % Implementation chapter: acquisition set-up, software, annotation and dataset.
-% DUT-derived figures live in figures/private/ (git-ignored, employer-owned imagery).
-% They are obscured: signal channel -> 10x pixelation -> Gaussian blur -> blue false colour.
-% If the folder is absent (e.g. a public clone) a placeholder box is typeset instead.
+% DUT-derived figures live in figures/dut/. They are obscured before export:
+% signal channel -> 10x pixelation -> Gaussian blur -> blue-to-red false colour,
+% so no component, marking or layout detail can be read from the photograph.
+% If a figure is missing a placeholder box is typeset instead.
 % ---------------------------------------------------------------------------
 \providecommand{\figdir}{research/uv_cci_2026/figures}
 \providecommand{\privfig}[2]{%
-  \IfFileExists{\figdir/private/#1}{\includegraphics[width=#2]{\figdir/private/#1}}%
+  \IfFileExists{\figdir/dut/#1}{\includegraphics[width=#2]{\figdir/dut/#1}}%
   {\fbox{\parbox[c][3cm][c]{#2}{\centering\footnotesize Confidential DUT figure \texttt{\detokenize{#1}}\\ not distributed with the public repository}}}}
 \providecommand{\confirm}[1]{\textcolor{red!70!black}{[CONFIRM: #1]}}
 
 \section{Experimental set-up, software and dataset construction}\label{sec:impl}
 Sections~\ref{sec:impl}--\ref{sec:discussion} report the first complete execution of the methodology proposed in the previous sections, on a private dataset of photographs of one fixed printed circuit board assembly (the device under test, DUT). This section describes the image acquisition and the software that was written for it (the \emph{Camera\_control} repository). It then gives the mathematics of the annotation procedure and the construction of the leakage-aware dataset. Section~\ref{sec:learning} formalises the learning and evaluation pipeline. Section~\ref{sec:results} reports results, and Section~\ref{sec:discussion} discusses them. Items still to be confirmed by the author are marked \confirm{\dots}.
 
-All images of the DUT in this document are \emph{deliberately degraded}. Only the fluorescence (green) channel is kept. It is down-sampled by a factor of 10, blurred with a Gaussian of $\sigma=3$ (in down-sampled pixels) and mapped to a blue false-colour scale, so components, markings and layout details cannot be read. Label and prediction maps are shown as flat colours. These measures follow the confidentiality statement at the front of this document.
+All images of the DUT in this document are \emph{deliberately degraded}. Only the fluorescence (green) channel is kept. It is down-sampled by a factor of 10, blurred with a Gaussian of $\sigma=3$ (in down-sampled pixels) and mapped to a blue-to-red false-colour scale (dark blue = weak, dark red = strong fluorescence), so components, markings and layout details cannot be read. Label and prediction maps are shown as flat colours. These measures follow the confidentiality statement at the front of this document.
 
 \subsection{Acquisition set-up}
 \subsubsection{Illumination conditions}

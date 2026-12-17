@@ -33,9 +33,10 @@ DsPCBSD+ provides explicitly downloadable images and object annotations under an
 A purpose-built UV coating dataset is therefore a \emph{necessary deliverable} and possibly an independent scholarly contribution. It should include nominal 70~mm boards across physical board IDs, coating lots, component configurations and controlled acquisition conditions; carefully separated genuine defects and induced test coupons.
 
 \subsection{Prior-work synthesis matrix}
-\begin{table}[htbp]\centering\scriptsize
+Table~\ref{tab:prior} summarises how directly each principal academic study bears on the present coverage-inspection problem.
+\begin{table}[H]\centering\small
 \caption{Directness of the principal academic comparisons.}\label{tab:prior}
-\begin{tabularx}{\textwidth}{p{28mm}X p{25mm}}\toprule
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{48mm}}\toprule
 Study & Primary relevant contribution & Evidential constraint\\\midrule
 Lee et al. 2021a/b \citep{lee2021cnn,lee2021transfer} & Coating bubble UV candidate extraction plus CNN / transfer learning & Defect type primarily bubbles; no demonstrated production transfer to our line\\
 Choi et al. 2024 \citep{choi2024uv} & UV level suitability, multitype bubble location and tiled YOLOv8 & Does not settle other coating defects or CPU runtime\\
