@@ -1,7 +1,7 @@
 \subsection{Mechanisms of protection and material variability}
-Conformal coating refers to a thin film that conforms to the geometry of the electronic assembly. IPC-HDBK-830A describes acrylic, epoxy, silicone, polyurethane, and parylene coating systems and related applications, curing, compatibility, coverage, and thickness \citep{ipchdbk830a}. Formulations, fluorescent tracer amounts, and fluorescence spectra vary even within a family, so the production coating data sheet is an experimental input. A coating that does not fluoresce adequately under 365~nm excitation disqualifies the imaging method.
+Conformal coating refers to a thin film that conforms to the geometry of the electronic assembly. IPC-HDBK-830A describes acrylic, epoxy, silicone, polyurethane, and parylene coating systems and related applications, curing, compatibility, coverage, and thickness \citep{ipchdbk830a}. Formulations, tracer content and fluorescence spectra vary even within one family, so the data sheet of the production coating is an input to any inspection design. A coating that does not fluoresce adequately under 365~nm excitation cannot be inspected by this method.
 
-Missing coating is a lack of required coating; overspray is coating in a keep-out area. A bubble is trapped gas in or under the film, a blister a separation from the substrate, dewetting a local recession of the film and capillary pooling an accumulation around leads. IPC-A-610J defines coverage and thickness classes and, in its 2024 version, changed the criteria for voids and bubbles \citep{ipca610j,ipc2024release}. This project addresses only the first class, missing coating, at board level.
+Missing coating is a lack of required coating; overspray is coating in a keep-out area. A bubble is trapped gas in or under the film, a blister a separation from the substrate, dewetting a local recession of the film and capillary pooling an accumulation around leads. IPC-A-610J defines coverage and thickness criteria; its 2024 revision clarified the conformal-coating criteria for voids and bubbles \citep{ipca610j,ipc2024release}.
 
 \subsection{Fluorescence signal and optical sampling}
 In a first-order model the recorded signal is
@@ -9,41 +9,44 @@ In a first-order model the recorded signal is
 I(\mathbf{x}) \approx g\, t\, q(\mathbf{x})\,E_{365}(\mathbf{x})\,\eta(\mathbf{x}) + B(\mathbf{x}) + \epsilon(\mathbf{x}),
 \label{eq:fluorescence}
 \end{equation}
-where $g$ is camera gain, $t$ the exposure, $q$ the camera/lens/filter response, $E_{365}$ the local excitation irradiance, $\eta$ the emission response of tracer and film, $B$ background and reflections and $\epsilon$ noise. $\eta$ may depend nonlinearly on film thickness and tracer concentration, so intensity is not a thickness measurement; thickness needs independent metrology such as optical coherence tomography \citep{shao2019oct}.
+where $g$ is camera gain, $t$ the exposure, $q$ the camera/lens/filter response, $E_{365}$ the local excitation irradiance, $\eta$ the emission response of tracer and film, $B$ background and reflections and $\epsilon$ noise. Because $\eta$ can depend nonlinearly on film thickness and tracer concentration, intensity is not a calibrated thickness measurement; thickness requires separate metrology such as optical coherence tomography \citep{shao2019oct}.
 
 A field of view $F$ imaged onto $n$ pixels gives the sampling $s=F/n$; an 80~mm field on 4000~px gives $20~\mu$m/px, so a 0.2~mm feature spans 10~px. Component heights cause specular highlights, shadows and occluded sidewalls, which is why commercial systems combine top and oblique UV views \citep{goepelcci,mirteccci}. 365~nm UVA is a photobiological hazard; IEC~62471 and ISO~12100 apply to any station \citep{iec62471,iso12100}.
 
-\subsection{Coating inspection research and commercial systems}
-Lee et al.\ detected coating bubbles in UV images from dark-centre candidates verified by a CNN \citep{lee2021cnn}. Their abstract reports precision 0.805, recall 0.763 and F1 0.767; the stated precision and recall imply $F_1=0.783$. The follow-up with VGG transfer learning reports F1 0.904 \citep{lee2021transfer}. Zouhri et al.\ evaluated Faster R-CNN for bubbles and found it weakest between component leads \citep{zouhri2021faster}. Choi et al.\ selected the UV irradiance level from brightness/hue statistics and detected small bubbles with tiled YOLOv8 \citep{choi2024uv}; Wang et al.\ report a 12\,\% relative gain for small bubbles with an attention-augmented YOLOv8-Nano \citep{wang2025bubble}. Patel et al.\ detected capillary and dewetting patterns with a ResNet-152 Faster R-CNN (recall 98.5\,\% and 95.5\,\%) \citep{patel2026coverage}. Outside electronics, Han et al.\ localised coating interfaces on fuel-injection nozzles by self-labelling \citep{han2025coating}. General PCB AOI surveys cover illumination, registration and learned inspection \citep{ebayyeh2020aoi,zhou2023pcb}.
+\subsection{Coating inspection research and commercial systems}\label{sec:litresearch}
+Lee et al.\ detected coating bubbles in UV images from dark-centre candidates verified by a CNN \citep{lee2021cnn}. Their abstract reports precision 0.805, recall 0.763 and F1 0.767; the stated precision and recall imply $F_1=0.783$. The follow-up with VGG transfer learning reports F1 0.904 \citep{lee2021transfer}. Zouhri et al.\ evaluated Faster R-CNN for bubbles and found it weakest between component leads \citep{zouhri2021faster}. Choi et al.\ selected the UV irradiance level from brightness/hue statistics and detected small bubbles with tiled YOLOv8 \citep{choi2024uv}; Wang et al.\ added normalisation-based attention to YOLOv8-Nano and report 12\,\% better detection of small bubbles than the original YOLOv8; the abstract does not name the metric \citep{wang2025bubble}. Patel et al.\ detected capillary and dewetting patterns with a ResNet-152 Faster R-CNN (recall 98.5\,\% and 95.5\,\%) \citep{patel2026coverage}. Outside electronics, Han et al.\ localised coating interfaces on fuel-injection nozzles by self-labelling \citep{han2025coating}.
 
 \begin{table}[htbp]\centering\footnotesize
 \caption{Published capabilities of commercial coating AOI systems (vendor claims).}\label{tab:commercial}
-\begin{tabularx}{\textwidth}{p{30mm}X}\toprule
+\begin{tabularx}{\textwidth}{p{40mm}X}\toprule
 System & Published capability\\\midrule
 Nordson FX-940UV \citep{nordsoncci} & 5 MP colour, UV illumination, taught coated/uncoated regions, optional oblique views\\
-G\"opel Multi Line CCI \citep{goepelcci} & Top and side UV, CAD coating-plan regions, 9/17~$\mu$m sampling, separate thickness measurement\\
+G\"opel Multi Line CCI \citep{goepelcci} & Top and side UV, CAD coating-plan regions, 9/17~$\mu$m sampling, thickness gauge\\
 MIRTEC GENESYS-CC \citep{mirteccci} & 50 MP, 30~$\mu$m micro-bubble sensitivity, AI bubble assessment, side cameras\\
 Viscom CCI \citep{viscomcci} & UV fluorescence for presence and evenness; thickness by separate spot measurement\\
 \bottomrule\end{tabularx}
 \end{table}
 
-All four systems compare the image with a taught reference or a coating plan. None publishes a dataset or a false-acceptance rate at a stated operating point. Table~\ref{tab:prior} summarises how directly the academic studies bear on board-level coverage inspection.
+All four systems compare the image with a taught reference or a coating plan; none publishes a dataset or a false-acceptance rate at a stated operating point.
 
-\begin{table}[htbp]\centering\small
+\begin{table}[htbp]\centering\footnotesize
 \caption{Directness of the principal academic comparisons.}\label{tab:prior}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{48mm}}\toprule
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{34mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{55mm}}\toprule
 Study & Contribution & Limitation for this work\\\midrule
 Lee et al.\ 2021 \citep{lee2021cnn,lee2021transfer} & UV bubble candidates plus CNN / transfer learning & Bubbles only; no production operating point\\
 Choi et al.\ 2024 \citep{choi2024uv} & UV level selection, tiled YOLOv8 & Bubbles only; no CPU runtime\\
-Wang et al.\ 2025 \citep{wang2025bubble} & YOLOv8-Nano for small bubbles & Sample counts not reported in the abstract\\
+Wang et al.\ 2025 \citep{wang2025bubble} & YOLOv8-Nano for small bubbles & Metric and sample counts not stated in the abstract\\
 Patel et al.\ 2026 \citep{patel2026coverage} & Faster R-CNN for dewetting/capillary defects & Class recall without false-acceptance rate\\
 Han et al.\ 2025 \citep{han2025coating} & Self-labelled coating interfaces & Nozzles, not PCBs\\
 Shao et al.\ 2019 \citep{shao2019oct} & OCT thickness metrology & Different hardware and observable\\
 \bottomrule\end{tabularx}
 \end{table}
 
+
 \subsection{Segmentation methods and baselines}
-For one board design under controlled UV, a threshold is the natural baseline; Otsu's method selects it from the histogram without labels \citep{otsu1979}. Alignment to a reference uses fiducials, a projective transform fitted with RANSAC and a calibrated camera \citep{fischler1981ransac,zhang2000calibration}. Among learned models, U-Net preserves spatial detail through skip connections \citep{ronneberger2015unet}, DeepLabV3+ gathers context with atrous convolution \citep{chen2018deeplab} and can use a MobileNetV3 encoder for CPU speed \citep{howard2019mobile}, and SegFormer pairs a hierarchical transformer with a small MLP decoder \citep{xie2021segformer}. Anomaly detectors such as PatchCore learn only from good samples \citep{roth2022patchcore} and suit rare defects. Down-sampling matters: a 4000~px image resized to 512~px changes $20$ to $156~\mu$m/px, so a 0.2~mm bubble shrinks to about 1.3~px; tiling addresses this \citep{choi2024uv}. Public PCB datasets such as DeepPCB and DsPCBSD+ contain bare-board defects, not UV coating \citep{tang2019deeppcb,lv2024dspcb}.
+For one board design under controlled UV, a global threshold is the simplest baseline; Otsu's method selects it from the histogram without labels \citep{otsu1979}. Alignment to a reference uses fiducials, a projective transform fitted with RANSAC and a calibrated camera \citep{fischler1981ransac,zhang2000calibration}. Among learned models, U-Net preserves spatial detail through skip connections \citep{ronneberger2015unet}, DeepLabV3+ gathers context with atrous convolution \citep{chen2018deeplab} and can use a MobileNetV3 encoder for CPU speed \citep{howard2019mobile}, and SegFormer pairs a hierarchical transformer with a small MLP decoder \citep{xie2021segformer}. Down-sampling matters: a 4000~px image resized to 512~px changes $20$ to $156~\mu$m/px, so a 0.2~mm bubble shrinks to about 1.3~px; tiling addresses this \citep{choi2024uv}. Public PCB datasets such as DeepPCB and DsPCBSD+ contain bare-board defects, not UV coating \citep{tang2019deeppcb,lv2024dspcb}.
 
 \subsection{Research gap}
-Published work targets bubble detection with object detectors; commercial systems rely on coating plans but publish no error rates. No public dataset contains UV coating labels. This project therefore builds its own labelled UV dataset and tests the simplest board-level decision, global coverage, before a coating plan is introduced.
+The academic studies target bubbles or other local defects with object detectors (Table~\ref{tab:prior}); the commercial systems use coating plans but publish no error rates; and no public dataset contains UV coating labels. This project builds a labelled UV dataset of one DUT design and tests the simplest board-level decision, global coverage, without a coating plan.
+
+

@@ -1,16 +1,16 @@
-\section{Proposed reference-aware architecture and validation plan}\label{sec:arch}
-This section describes the target station. It was \emph{not} built or validated in this project; Sections~\ref{sec:impl}--\ref{sec:discussion} test only its segmentation branch with a global coverage rule.
+\section{Proposed reference-aware architecture}\label{sec:arch}
+The architecture in this section is a design proposal. It was not built; the experiments of Sections~\ref{sec:impl}--\ref{sec:discussion} evaluate only a segmentation branch combined with a global coverage rule in place of the reference regions.
 
 \subsection{Data flow}
-A board-specific coating plan defines \emph{where} coating is required or forbidden; the optical model measures \emph{whether} fluorescence evidence is present; a learned branch estimates coating where the signal is ambiguous (Figure~\ref{fig:architecture}).
+A board-specific coating plan defines where coating is required or forbidden; the optical model measures whether fluorescence is present; a classical or learned branch estimates coating where the signal is ambiguous (Figure~\ref{fig:architecture}).
 
 \begin{figure}[htbp]\centering
 \begin{tikzpicture}[>=Stealth,node distance=0.70cm and 0.55cm,
  block/.style={draw,rounded corners,align=center,minimum height=0.85cm,text width=3.7cm,font=\footnotesize},
  wide/.style={draw,rounded corners,align=center,minimum height=.85cm,text width=6.7cm,font=\footnotesize}]
 \node[wide] (acq) {Controlled 365 nm UV exposure(s) + optional white-light registration image};
-\node[wide,below=of acq] (qc) {Acquisition QC: dark frame, exposure, saturation, fluorescent reference};
-\node[wide,below=of qc] (geo) {Undistort + align board to coating-plan coordinates; registration gate};
+\node[wide,below=of acq] (qc) {Acquisition check: dark frame, exposure, saturation, fluorescent reference};
+\node[wide,below=of qc] (geo) {Undistort and align board to coating-plan coordinates; registration check};
 \node[block,below left=.85cm and 0.1cm of geo] (model) {Classical / learned coating probability};
 \node[block,below right=.85cm and 0.1cm of geo] (ref) {Reference map: required, forbidden, optional, occluded};
 \node[wide,below=2.0cm of geo] (logic) {Area, connected-region, keep-out and critical-zone rules};
@@ -18,18 +18,18 @@ A board-specific coating plan defines \emph{where} coating is required or forbid
 \draw[->] (acq)--(qc); \draw[->](qc)--(geo); \draw[->](geo)--(model); \draw[->](geo)--(ref);
 \draw[->](model)--(logic);\draw[->](ref)--(logic);\draw[->](logic)--(risk);
 \end{tikzpicture}
-\caption{Proposed reference-aware inspection architecture (not validated in this project).}\label{fig:architecture}
+\caption{Proposed reference-aware inspection architecture (not built or validated).}\label{fig:architecture}
 \end{figure}
 
 \subsection{Radiometric correction and reference regions}
-With dark frame $D$ and a flat fluorescent reference $F$ imaged under the same conditions,
+With a dark frame $D$ and a flat fluorescent reference $F$ captured under the same conditions as the raw image $I$,
 \begin{equation}
-I_c(\mathbf{x}) = \frac{I(\mathbf{x})-D(\mathbf{x})}{\max(F(\mathbf{x})-D(\mathbf{x}),\epsilon)}\,\overline{(F-D)}.
+I_c(\mathbf{x}) = \frac{I(\mathbf{x})-D(\mathbf{x})}{\max(F(\mathbf{x})-D(\mathbf{x}),\epsilon)}\,\overline{(F-D)},
 \label{eq:flatfield}
 \end{equation}
-The correction does not recover shadowed surfaces or tracer variation. A failed acquisition check yields REVIEW, never PASS.
+where $\epsilon>0$ prevents division by zero and $\overline{(F-D)}$ restores the mean signal level. The correction does not recover shadowed surfaces or tracer variation. A failed acquisition check yields REVIEW, never PASS.
 
-After registration ($\mathbf{q}\sim H\mathbf{p}$, fitted with RANSAC \citep{fischler1981ransac}) the coating plan partitions the visible board into must-coat $R$, keep-out $K$, optional $A$ and not inspectable $U$. With coating probability $P(\mathbf{x})$ and mask $M_\tau=\mathbb{1}[P\ge\tau]$,
+After registration ($\mathbf{q}\sim H\mathbf{p}$, fitted with RANSAC \citep{fischler1981ransac}) the coating plan partitions the visible board into must-coat $R$, keep-out $K$, optional $A$ and not inspectable $U$. With a coating probability $P(\mathbf{x})$ and the mask $M_\tau=\mathbb{1}[P\ge\tau]$,
 \begin{equation}
 C_R=\frac{|M_\tau\cap R|}{|R|},\qquad C_K=\frac{|M_\tau\cap K|}{|K|},
 \label{eq:cr}
@@ -42,27 +42,21 @@ D=\begin{cases}
 \end{cases}
 \label{eq:decision}
 \end{equation}
-where $Q$ flags acquisition and registration validity. $C_R$ and $C_K$ are image ratios, not thickness measurements, and a high $C_R$ can still hide one critical hole; hence the connected-region condition.
+where $Q\in\{0,1\}$ flags acquisition and registration validity and $c_R$, $c_K$, $a_{\max}$ are limits taken from the coating drawing. The hole condition is needed because a high $C_R$ can still contain one critical uncoated area.
 
-\subsection{Validation plan}
-The decision is evaluated per board. With NOK (defective) as the positive class,
-\begin{equation}
-\mathrm{Sens}=\frac{TP}{TP+FN},\quad \mathrm{Spec}=\frac{TN}{TN+FP},\quad
-\mathrm{Precision}=\frac{TP}{TP+FP},\quad \mathrm{FPR}=\frac{FP}{TN+FP}.
-\label{eq:binary}
-\end{equation}
-The primary outcome is sensitivity for actionable defects at a fixed maximum false-reject rate on boards never used for development. A defect is actionable only if the customer drawing or IPC-A-610J class makes it rejectable \citep{ipca610j}. Table~\ref{tab:ontology} lists candidate classes.
+\subsection{Validation requirements}
+The decision would be validated per physical board: sensitivity for actionable defects at a fixed maximum false-reject rate, on boards not used for development. A defect is actionable only if the customer drawing or the applicable IPC-A-610J class makes it rejectable \citep{ipca610j}. Table~\ref{tab:ontology} lists the candidate defect classes.
 
 \begin{table}[htbp]\centering\footnotesize
-\caption{Candidate defect classes and how each would be confirmed.}\label{tab:ontology}
+\caption{Candidate defect classes and their independent confirmation.}\label{tab:ontology}
 \begin{tabularx}{\textwidth}{p{32mm}X}\toprule
 Class & Independent confirmation\\\midrule
-Missing coating & UV evidence plus expert check; separate intended keep-out\\
+Missing coating & UV evidence plus expert check; intended keep-out excluded\\
 Overspray (keep-out) & Coating plan and expert confirmation\\
 Bubble / void & Microscopy; not every dark spot is a bubble\\
-Dewetting / capillary pooling & Process engineer; resembles absence in UV\\
+Dewetting / capillary pooling & Process engineer; resembles absence under UV\\
 Occluded surface & Treated as unknown, never as sound coating\\
 \bottomrule\end{tabularx}
 \end{table}
 
-Requirements for the validation data: a unique identifier per physical board and coating lot; boards of every condition captured in every session; dark and flat frames per session; and timing of the complete cycle (trigger, transfer, inference, logging, PLC handshake) on the target PC, reported as median and p99 against the takt time \citep{onnxproviders,openvino2026}.
+The validation data require a unique identifier per physical board and coating lot, boards of every condition in every session, dark and flat frames per session, and timing of the complete cycle (trigger, transfer, inference, logging, PLC handshake) on the target PC against the production takt time.

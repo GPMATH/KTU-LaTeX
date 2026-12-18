@@ -1,29 +1,27 @@
-\section{Learning and evaluation}\label{sec:learning}
-\subsection{Formulation and pre-processing}
-A network $f_\theta$ maps a normalised board crop to logits $\mathbf{z}\in\mathbb{R}^{3\times H\times W}$ and per-pixel probabilities $p_k(\mathbf{u})=\operatorname{softmax}_k\mathbf{z}(\mathbf{u})$ over background, present and absent, with $\hat y=\arg\max_kp_k$. It must find the board and decide coating inside it; the board decision is derived from the predicted map (Section~\ref{sec:boardrule}).
+\subsection{Network training}\label{sec:learning}
+A network $f_\theta$ maps a normalised board crop to logits $\mathbf{z}\in\mathbb{R}^{3\times H\times W}$; the per-pixel probabilities over background, present and absent are $p_k(\mathbf{u})=\operatorname{softmax}_k\mathbf{z}(\mathbf{u})$ and the predicted class is $\hat y=\arg\max_kp_k$.
 
-\paragraph{Letterbox.}\label{sec:letterbox} A crop of size $w\times h$ is resized without distortion onto an $H\times W$ canvas ($512\times1024$ in the main experiments):
+\paragraph{Letterbox.}\label{sec:letterbox} A crop of $w\times h$ pixels is resized without distortion onto an $H\times W$ canvas ($512\times1024$ in the main experiments):
 \begin{equation}
-s=\min\!\Big(\frac{W}{w},\frac{H}{h}\Big),\qquad (w',h')=(\lfloor sw\rceil,\lfloor sh\rceil).
+s=\min\!\Big(\frac{W}{w},\frac{H}{h}\Big),\qquad (w',h')=\big(\operatorname{round}(sw),\operatorname{round}(sh)\big).
 \label{eq:letterbox}
 \end{equation}
-Padding is $0$ in the image and $255$ (ignored) in the mask, and is excluded from every metric. Inputs are standardised with ImageNet statistics \citep{deng2009imagenet}.
+Padding is $0$ in the image and $255$ (ignored) in the mask and is excluded from every metric. Inputs are standardised with the ImageNet channel statistics expected by the pretrained encoders \citep{iakubovskii2019smp}.
 
-\paragraph{Augmentation.} The photometric part follows Eq.~\eqref{eq:fluorescence}: lamp power, exposure and gain scale the signal, stray light offsets it, filter and white balance change the channel response, the sensor adds noise. With $\mathbf{x}\in[0,1]^3$,
+\paragraph{Augmentation.} The photometric part follows Eq.~\eqref{eq:fluorescence}: lamp power, exposure and gain scale the signal, stray light offsets it, filter and white balance change the channel response, and the sensor adds noise. With $\mathbf{x}\in[0,1]^3$,
 \begin{equation}
 \tilde{\mathbf{x}}=\operatorname{clip}_{[0,1]}\!\Big(\mathbf{c}\odot\big[\operatorname{clip}_{[0,1]}(a\,\mathbf{x}+b)\big]^{\gamma}*G_{\sigma_b}+\mathbf{n}\Big),
 \label{eq:photometric}
 \end{equation}
-$a\sim\mathcal{U}(0.65,1.35)$, $b\sim\mathcal{U}(-0.06,0.06)$, $\gamma\sim\mathcal{U}(0.7,1.3)$, $c_k\sim\mathcal{U}(0.9,1.1)$; blur ($\sigma_b\sim\mathcal{U}(0.3,1.5)$) and noise ($\sigma=0.02$) are each applied with probability 0.3. The geometric part applies flips, rotation $\pm8^\circ$, scale 0.85--1.15 and translation $\pm5\,\%$ (Figure~\ref{fig:augment}).
+with $a\sim\mathcal{U}(0.65,1.35)$, $b\sim\mathcal{U}(-0.06,0.06)$, $\gamma\sim\mathcal{U}(0.7,1.3)$ and $c_k\sim\mathcal{U}(0.9,1.1)$; the Gaussian blur $G_{\sigma_b}$ ($\sigma_b\sim\mathcal{U}(0.3,1.5)$) and the noise $\mathbf{n}\sim\mathcal{N}(0,0.02^2)$ are each applied with probability 0.3. The geometric part applies horizontal and vertical flips, rotation by up to $\pm8^\circ$, scaling by 0.85--1.15 and translation by up to $\pm5\,\%$ (Figure~\ref{fig:augment}).
 
 \begin{figure}[htbp]\centering
 \privfig{fig_augment.png}{\textwidth}
-\caption{Letterboxed training sample (left) and three augmented draws; top: obscured image, bottom: label (grey = ignored, including padding).}
+\caption[Letterboxed training image and augmented draws]{Letterboxed training image (left) and three augmented draws; top: degraded image, bottom: mask (grey = ignored, including padding).}
 \label{fig:augment}
 \end{figure}
 
-\subsection{Models and training}
-Table~\ref{tab:models} lists the compared methods. The networks use ImageNet-pretrained encoders from \texttt{segmentation\_models\_pytorch} \citep{iakubovskii2019smp,paszke2019pytorch}.
+\paragraph{Models.} Table~\ref{tab:models} lists the compared methods. The networks use ImageNet-pretrained encoders from \texttt{segmentation\_models\_pytorch} 0.6.0 \citep{iakubovskii2019smp,paszke2019pytorch}.
 
 \begin{table}[htbp]\centering\footnotesize
 \caption{Compared methods. $P$ = trainable parameters.}\label{tab:models}
@@ -32,74 +30,82 @@ Method & Encoder / rule & $P$ (M)\\\midrule
 U-Net \citep{ronneberger2015unet} & ResNet-34 \citep{he2016resnet} & 24.4\\
 DeepLabV3+ \citep{chen2018deeplab} & MobileNetV3-Large \citep{howard2019mobile} & 4.7\\
 SegFormer-B0 \citep{xie2021segformer} & MiT-B0 & 3.7\\
-Global threshold & one $\tau$ fitted on train+val, Eq.~\eqref{eq:softthr} & --\\
+Global threshold & one $\tau$ fitted on training + validation folds, Eq.~\eqref{eq:softthr} & --\\
 Otsu threshold \citep{otsu1979} & $\tau=t_\mathrm{Otsu}$ per image, Eq.~\eqref{eq:otsu} & --\\
 \bottomrule\end{tabular}
 \end{table}
 
-\paragraph{Threshold baselines.} On the blurred green channel $\bar g$ inside the \emph{ground-truth} board region, a threshold is turned into probabilities so that entropy and calibration are defined:
+\paragraph{Threshold baselines.} On the blurred green channel $\bar g$ inside the reference board region, a threshold $\tau$ is converted into probabilities so that entropy and calibration are defined:
 \begin{equation}
-p_1(\mathbf{u})=\sigma\!\big((\bar g(\mathbf{u})-\tau)/T\big),\qquad p_2=1-p_1,\qquad T=8.
+p_1(\mathbf{u})=\sigma\!\big((\bar g(\mathbf{u})-\tau)/T\big),\qquad p_2=1-p_1,\qquad T=8\ \text{grey levels}.
 \label{eq:softthr}
 \end{equation}
-The baselines are given the board for free, and the UV labels were built from a green threshold (Eq.~\eqref{eq:uvlabel}), so the global baseline is partly scored against its own construction.
+The baselines therefore receive the board outline from the reference, and the global baseline is evaluated against masks built from a similar green threshold (Eq.~\ref{eq:uvlabel}).
 
-\paragraph{Loss.} Over labelled pixels $\Omega$ with one-hot targets $q_k$, cross-entropy plus soft Dice \citep{milletari2016vnet} on the coating classes $\mathcal{K}=\{1,2\}$:
+\paragraph{Loss.} Over the labelled pixels $\Omega$ of a mini-batch, with one-hot targets $q_k$ and the coating classes $\mathcal{K}=\{1,2\}$,
 \begin{equation}
 \mathcal{L}=-\frac{1}{|\Omega|}\sum_{\mathbf{u}\in\Omega}\log p_{y(\mathbf{u})}(\mathbf{u})
 +\frac{1}{|\mathcal{K}|}\sum_{k\in\mathcal{K}}\left(1-\frac{2\sum_{\Omega}p_k q_k+1}{\sum_{\Omega}p_k+\sum_{\Omega}q_k+1}\right).
 \label{eq:loss}
 \end{equation}
-\paragraph{Optimisation.} AdamW \citep{loshchilov2019adamw} (learning rate $3\cdot10^{-4}$, weight decay $10^{-4}$), 2 warm-up epochs then cosine decay \citep{loshchilov2017sgdr}, batch 8, mixed precision, at most 80 epochs. The checkpoint with the best validation $\mathrm{mIoU}_\mathrm{coat}$ is kept; training stops after 20 epochs without improvement. The test fold is used once, after the model and the board thresholds are fixed.
+The second term is a batch-level soft Dice loss with linear denominator terms and smoothing 1; the V-Net formulation uses squared terms in the denominator \citep{milletari2016vnet}.
 
-\subsection{Metrics}
-\paragraph{Pixels.} From the pooled confusion matrix of labelled, non-padding pixels,
+\paragraph{Optimisation.} AdamW \citep{loshchilov2019adamw} with learning rate $3\cdot10^{-4}$ and weight decay $10^{-4}$, a linear warm-up over 2 epochs followed by cosine decay \citep{loshchilov2017sgdr}, batch size 8, mixed precision and at most 80 epochs. The checkpoint with the highest validation $\mathrm{mIoU}_\mathrm{coat}$ is kept, and training stops after 20 epochs without improvement. The test fold is used once, after the model and the decision thresholds are fixed.
+
+\subsection{Metrics and decision rules}
+\paragraph{Mask agreement.} From the confusion matrix of labelled, non-padding pixels pooled over the test images,
 \begin{equation}
 \mathrm{IoU}_k=\frac{TP_k}{TP_k+FP_k+FN_k},\qquad \mathrm{mIoU}_\mathrm{coat}=\tfrac12\big(\mathrm{IoU}_1+\mathrm{IoU}_2\big).
 \label{eq:miou}
 \end{equation}
-Calibration is the expected calibration error over 15 confidence bins, $\mathrm{ECE}=\sum_b\frac{|\mathcal{B}_b|}{n}|\operatorname{acc}(\mathcal{B}_b)-\operatorname{conf}(\mathcal{B}_b)|$ \citep{guo2017calibration}.
+The per-image score $s_i$ is $\mathrm{IoU}_2$ for uncoated images and $\mathrm{mIoU}_\mathrm{coat}$ for coated images; $\bar s$ is its mean. Calibration is the expected calibration error over 15 equal-width confidence bins, $\mathrm{ECE}=\sum_b\frac{|\mathcal{B}_b|}{n}\,|\operatorname{acc}(\mathcal{B}_b)-\operatorname{conf}(\mathcal{B}_b)|$ \citep{guo2017calibration}.
 
-\paragraph{Coverage.}\label{sec:coverage} The image-level quantity is the coated share of the inspectable board, the global analogue of $C_R$ in Eq.~\eqref{eq:decision}:
+\paragraph{Coverage.}\label{sec:coverage} The coated share of the board is the global analogue of $C_R$ in Eq.~\eqref{eq:cr}:
 \begin{equation}
-\hat C_i=\frac{|\{\hat y_i=1\}|}{|\{\hat y_i\in\{1,2\}\}|},\qquad C_i=\frac{|\{y_i=1\}|}{|\{y_i\in\{1,2\}\}|}.
+\hat C_i=\frac{|\{\mathbf{u}\in V_i:\hat y_i=1\}|}{|\{\mathbf{u}\in V_i:\hat y_i\in\{1,2\}\}|},\qquad
+C_i=\frac{|\{\mathbf{u}:y_i=1\}|}{|\{\mathbf{u}:y_i\in\{1,2\}\}|},
 \label{eq:coverage}
 \end{equation}
-The per-image score $s_i$ is $\mathrm{IoU}_2$ for uncoated boards and $\mathrm{mIoU}_\mathrm{coat}$ for coated UV boards; $\bar s$ is its mean over images.
+where $V_i$ is the non-padding region. The two ratios have different supports: $\hat C_i$ includes pixels that are ignored in the reference mask, such as the edge band.
 
-\paragraph{Board decision.}\label{sec:boardrule} Two thresholds on predicted coverage give the condition:
+\paragraph{Decisions.}\label{sec:boardrule} Each image is assigned a condition by two thresholds on $\hat C_i$:
 \begin{equation}
-\hat c_i=\begin{cases}\text{none}, & \hat C_i<t_\mathrm{lo},\\ \text{partial}, & t_\mathrm{lo}\le\hat C_i<t_\mathrm{hi},\\ \text{proper}, & \hat C_i\ge t_\mathrm{hi},\end{cases}\qquad
-(t_\mathrm{lo},t_\mathrm{hi})=\arg\max\ \text{macro-}F_1\ \text{on the validation fold}
+\hat c_i=\begin{cases}\text{none}, & \hat C_i<t_\mathrm{lo},\\ \text{partial}, & t_\mathrm{lo}\le\hat C_i<t_\mathrm{hi},\\ \text{proper}, & \hat C_i\ge t_\mathrm{hi},\end{cases}
 \label{eq:board_rule}
 \end{equation}
-(0.01 grid) \citep{sokolova2009metrics}. Macro-$F_1$ weights the three classes equally; it does not encode the cost of releasing a defective board. For acceptance, NOK (partial or none) is positive and Eq.~\eqref{eq:binary} applies. The \emph{coverage benchmark} fits the same thresholds to the true coverage $C_i$; it shows what a two-threshold rule on perfectly segmented coverage would achieve.
+with $(t_\mathrm{lo},t_\mathrm{hi})$ chosen on a 0.01 grid to maximise the macro-$F_1$ score of the validation fold \citep{sokolova2009metrics}. Macro-$F_1$ weights the three conditions equally and does not encode the cost of a wrong acceptance. \emph{Three-class accuracy} is the share of images with $\hat c_i=c_i$. The \emph{acceptance decision} accepts an image if $\hat c_i=\text{proper}$; with not-proper (NOK) as the positive class,
+\begin{equation}
+\mathrm{Sens}=\frac{TP}{TP+FN},\qquad \mathrm{Spec}=\frac{TN}{TN+FP},
+\label{eq:binary}
+\end{equation}
+so sensitivity is the share of NOK images rejected and specificity the share of proper images accepted. Because the 157 uncoated images are almost always rejected, partial images accepted and proper images rejected are reported as counts. The \emph{coverage benchmark} applies the same threshold fitting to the reference coverage $C_i$.
 
-\paragraph{Review.} Pixel uncertainty is the normalised entropy and board uncertainty its mean over the predicted board $\hat{\mathcal{B}}_i$ \citep{shannon1948}. The fraction $\rho$ of most uncertain boards goes to manual review \citep{chow1970reject,geifman2017selective}:
+\paragraph{Selective review.} Pixel uncertainty is the normalised entropy; image uncertainty $U_i$ is its mean over the predicted board $\hat{\mathcal{B}}_i=\{\mathbf{u}\in V_i:\hat y_i\neq0\}$ \citep{shannon1948}. The fraction $\rho$ of images with the highest $U_i$ goes to manual review \citep{chow1970reject,geifman2017selective}, and the error of the remaining automatic decisions is
 \begin{equation}
 U_i=\frac{1}{|\hat{\mathcal{B}}_i|}\sum_{\mathbf{u}\in\hat{\mathcal{B}}_i}\frac{-\sum_kp_k\log p_k}{\log3},\qquad
-\mathrm{Risk}(\rho)=\frac{\#\{\text{wrong automatic decisions}\}}{\#\{\text{boards with }U_i\le u_{(1-\rho)}\}}.
+\mathrm{Risk}(\rho)=\frac{|\{i:U_i\le u_{(1-\rho)},\ \hat c_i\neq c_i\}|}{|\{i:U_i\le u_{(1-\rho)}\}|},
 \label{eq:review_rule}
 \end{equation}
+where $u_{(1-\rho)}$ is the empirical $(1-\rho)$ quantile of $U$.
 
 \subsection{Statistical inference}\label{sec:stats}
-Images within a capture group are strongly correlated, so 95\,\% intervals come from a cluster bootstrap over the $G=15$ UV groups \citep{efron1994bootstrap,cameron2008cluster}:
+Images within a capture group are strongly correlated, so 95\,\% intervals come from a cluster bootstrap over the $G=15$ UV groups \citep{efron1994bootstrap,cameron2008cluster}. Each resample draws $G$ groups with replacement and keeps duplicates:
 \begin{equation}
-\hat\psi^{*(b)}=\psi\Big(\textstyle\bigcup_{j=1}^{G}\mathcal{G}_{g_j^{(b)}}\Big),\quad g_j^{(b)}\stackrel{\text{iid}}{\sim}\mathcal{U}\{1,\dots,G\},\quad b=1,\dots,2000,
+\hat\psi^{*(b)}=\psi\Big(\textstyle\biguplus_{j=1}^{G}\mathcal{G}_{g_j^{(b)}}\Big),\qquad g_j^{(b)}\stackrel{\text{iid}}{\sim}\mathcal{U}\{1,\dots,G\},\qquad b=1,\dots,B,\quad B=2000,
 \label{eq:bootstrap}
 \end{equation}
-with the 2.5 and 97.5 percentiles as interval. Two methods are compared on the same resampled sets; the two-sided $p$-value is $2\min(\Pr^*[\Delta^*\le0],\Pr^*[\Delta^*\ge0])$. Pooled estimates concatenate the five test folds, so each image is predicted once by a model that never saw its group. With 15 clusters, the intervals are approximate.
+where $\biguplus$ is multiset union. The interval is given by the 2.5 and 97.5 percentiles; resamples in which the statistic is undefined (for example, no proper image drawn) are discarded. Two methods are compared on the same resampled images, and $p=\min\{1,\ 2\min(\Pr^*[\Delta^*\le0],\Pr^*[\Delta^*\ge0])\}$; $p<0.001$ means that no resample crossed zero. Pooled estimates concatenate the five test folds, so each image is predicted once by a model that did not see its group in training. With 15 clusters the intervals are approximate, and the comparisons in Table~\ref{tab:paired} are not corrected for multiplicity.
 
 \subsection{Experiments}
 \begin{table}[htbp]\centering\footnotesize
 \caption{Experiment plan (66 runs, all completed; UV images, 5 folds, seed 0 unless stated).}\label{tab:plan}
 \begin{tabularx}{\textwidth}{l X r}\toprule
 ID & Change & Runs\\\midrule
-E1 & U-Net, DeepLabV3+, SegFormer, global and Otsu thresholds & 25\\
+E1 & U-Net, DeepLabV3+, SegFormer-B0, global and Otsu thresholds & 25\\
 E2 & Seeds 1 and 2 on fold 0 for the three networks & 6\\
-E3 & U-Net at $256\times512$ and $1024\times2048$ (batch 2, learning rate $1.5\cdot10^{-4}$) & 10\\
+E3 & U-Net at $256\times512$ and $1024\times2048$ (the latter with batch 2, learning rate $1.5\cdot10^{-4}$) & 10\\
 E4 & U-Net on white light only, and on UV + white light & 10\\
-E5 & No pre-training (120 epochs); cross-entropy only; no augmentation & 15\\
+E5 & U-Net without pre-training (120 epochs); cross-entropy only; no augmentation & 15\\
 \bottomrule\end{tabularx}
 \end{table}
-Training ran on one shared NVIDIA A100 (40~GB) with PyTorch 2.11; the sum of per-run training times is about 10.5~h. A fold contains 245 training, 82 validation and 83 test UV images. Latency is the median and 99th percentile of 50 batch-1 passes after 10 warm-up passes, on 4 and 8 CPU threads (AMD EPYC 7452).
+Training ran on one shared NVIDIA A100 (40~GB) with PyTorch 2.11; the per-run training times sum to about 10.5~h. Fold~0 contains 245 training, 82 validation and 83 test UV images. Latency is the median and 99th percentile of 50 batch-1 forward passes after 10 warm-up passes, with 4 and 8 CPU threads (AMD EPYC 7452).

@@ -5,16 +5,16 @@
   \IfFileExists{\figdir/dut/#1}{\includegraphics[width=#2]{\figdir/dut/#1}}%
   {\fbox{\parbox[c][3cm][c]{#2}{\centering\footnotesize Confidential DUT figure \texttt{\detokenize{#1}}}}}}
 
-\section{Experimental set-up, software and dataset}\label{sec:impl}
-All DUT images in this report are degraded on purpose: only the fluorescence (green) channel is kept, down-sampled 10$\times$, blurred ($\sigma=3$) and mapped to a blue (weak) to red (strong) scale, so components and markings cannot be read.
+\section{Experimental methodology}\label{sec:impl}
+DUT images in this report are degraded for confidentiality: only the green (fluorescence) channel, or the luminance for white light, is kept, down-sampled 10$\times$, blurred ($\sigma=3$ down-sampled pixels) and mapped to a blue (weak) to red (strong) scale.
 
 \subsection{Acquisition}
-All 712 photographs were taken on 15~December~2026 between 10:00 and 11:12 with a smartphone camera (Nothing Phone~(2a), $3072\times4080$~px, $f=5.56$~mm, $f/1.87$, 1/100~s, automatic ISO 199--521). UV photographs used the 2$\times$ camera setting (35~mm equivalent 41~mm); white-light photographs used the main setting (24~mm). The UV lamp model, its wavelength and any emission filter were not recorded. Three coating states were photographed: none, partial (deliberately incomplete application) and proper. White light was collected only as a comparison; the target condition is UV.
+All 712 photographs were taken on 15~December~2026 between 10:00 and 11:12 with a smartphone camera (Nothing Phone~(2a); $3072\times4080$~px; focal length 5.56~mm; $f/1.87$; exposure 1/100~s; automatic ISO 199--521). UV photographs used the 2$\times$ camera setting (35~mm equivalent 41~mm), white-light photographs the 1$\times$ setting (24~mm). The UV lamp model, its peak wavelength and any emission filter were not recorded. Three coating conditions were photographed: none, partial (deliberately incomplete application) and proper. White light serves only as a comparison condition.
 
-Each folder was captured in one uninterrupted time window (Table~\ref{tab:inventory}). Physical board identities were not recorded. The last partial and the first proper UV photograph are 19~s apart, so the two UV coated conditions cannot be one board coated in between.
+Each acquisition folder was captured in one contiguous time window (Table~\ref{tab:inventory}). Physical board identifiers were not recorded, so the number of distinct boards behind the photographs is unknown.
 
 \begin{table}[htbp]\centering\footnotesize
-\caption{Dataset after review. $C$ = true coverage (Eq.~\ref{eq:coverage}); \emph{ignored} = median share of board pixels with $y=255$.}\label{tab:inventory}
+\caption[Images per acquisition folder]{Images per acquisition folder. $C$ = reference coverage (Eq.~\ref{eq:coverage}); \emph{ignored} = median share of board pixels with $y=255$. Imported counts in parentheses.}\label{tab:inventory}
 \begin{tabular}{llcrcc}\toprule
 Light & Condition & Capture window & Images & Median $C$ $[p_5,p_{95}]$ & Ignored\\\midrule
 White & none & 10:00--10:13 & 118 & 0 & 0\,\%\\
@@ -22,33 +22,33 @@ UV & none & 10:16--10:37 & 157 & 0 & 13.6\,\%\\
 White & proper & 10:43--10:52 & 173 (184) & 1 & 0\,\%\\
 UV & partial & 10:59--11:04 & 119 & 0.611 [0.479, 0.692] & 27.3\,\%\\
 UV & proper & 11:05--11:11 & 134 & 0.636 [0.542, 0.757] & 24.0\,\%\\\midrule
-\multicolumn{3}{l}{Total (imported)} & 701 (712) & & \\\bottomrule
+\multicolumn{3}{l}{Total} & 701 (712) & & \\\bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Sampling.} A board edge of length $L$ spanning $N$ pixels gives $\Delta=L/N$. The median board long side is 2102~px in the raw photograph. The network input is a $512\times1024$ letterbox (Eq.~\ref{eq:letterbox}); because the crops have aspect ratio 1.46--2.05 (median 1.75), the height limits the scale for 99\,\% of images and the board spans a median 831~px. With $L=70$~mm,
+\paragraph{Sampling.} A board edge of physical length $L$ spanning $N$ pixels is sampled at $\Delta=L/N$. The median board long side spans 2102~px in the raw photograph. At the network input, a $512\times1024$ letterbox (Eq.~\ref{eq:letterbox}), the crops have aspect ratios of 1.46--2.05 (median 1.75), below the canvas ratio of 2, so the height limits the scale for 99\,\% of images and the board long side spans a median of 831~px. With the uncalibrated value $L=70$~mm,
 \begin{equation}
-\Delta_\mathrm{raw}\approx 33~\mu\mathrm{m/px},\qquad \Delta_\mathrm{net}\approx 84~\mu\mathrm{m/px}\ (p_5\text{--}p_{95}: 77\text{--}95).
+\Delta_\mathrm{raw}\approx 33~\mu\mathrm{m/px},\qquad \Delta_\mathrm{net}\approx 84~\mu\mathrm{m/px}\quad (p_5\text{--}p_{95}\text{ of images: } 77\text{--}95~\mu\mathrm{m/px}).
 \label{eq:sampling_values}
 \end{equation}
-A 0.2~mm void covers $\pi d^2/(4\Delta^2)\approx4$ pixels at the network input, so this study measures coverage, not small defects. $L$ is not calibrated; a ruler or calibration target in the field of view is needed.
+A circular void of diameter $d=0.2$~mm covers $\pi d^2/(4\Delta_\mathrm{net}^2)\approx4$ pixels at the network input, so the study measures coverage, not small defects.
 
 \begin{figure}[htbp]\centering
 \privfig{fig_dut_grid.png}{\textwidth}
-\caption{One board per folder (fold~0, median coverage). Top: obscured image (UV: fluorescence channel; white light: luminance). Bottom: label and true coverage $C$.}
+\caption[One image per acquisition folder]{One image per folder (fold~0, median coverage). Top: degraded image. Bottom: reference mask and coverage $C$.}
 \label{fig:dut_grid}
 \end{figure}
 
 \subsection{Software}
-Two packages were written. The desktop application (Python, Qt) controls a GenICam camera, imports photographs without overwriting, and provides an annotation workspace with polygon, brush and flood-fill tools, review states and an undoable edit log. The training package crops boards, assigns folds, trains the models and computes all statistics (Figure~\ref{fig:software}). The phone photographs of this study entered through the import path; the camera path was not used.
+Two packages were written for this project. The desktop application (Python, Qt) controls a GenICam camera, imports photographs with hashes and metadata, and provides an annotation workspace with polygon, brush and flood-fill tools, review states and an undoable edit log. The training package crops the boards, assigns folds, trains the models and computes the statistics (Figure~\ref{fig:software}). The phone photographs entered through the import path; the camera path was not used in this study.
 
 \begin{figure}[htbp]\centering
 \begin{tikzpicture}[>=Stealth,node distance=0.55cm and 0.45cm,
  b/.style={draw,rounded corners,align=center,minimum height=0.9cm,text width=3.0cm,font=\footnotesize,fill=#1},
  b/.default=white]
 \node[b=blue!8] (cam) {Photo import\\\scriptsize hash, metadata};
-\node[b=green!8,right=of cam] (prop) {Label proposal\\\scriptsize threshold, folder rule};
-\node[b=green!8,right=of prop] (rev) {Review workspace\\\scriptsize edit log, status};
+\node[b=green!8,right=of cam] (prop) {Mask generation\\\scriptsize threshold, folder rule};
+\node[b=green!8,right=of prop] (rev) {Annotation workspace\\\scriptsize edit log, status};
 \node[b=orange!10,below=of cam] (prep) {Dataset export\\\scriptsize crop, folds, manifest};
 \node[b=orange!10,right=of prep] (train) {Training\\\scriptsize 66 runs, 5 folds};
 \node[b=orange!10,right=of train] (agg) {Evaluation\\\scriptsize bootstrap, tables};
@@ -56,55 +56,58 @@ Two packages were written. The desktop application (Python, Qt) controls a GenIC
 \draw[->] (rev.south) |- ++(0,-0.25) -| (prep.north);
 \draw[->] (prep)--(train); \draw[->] (train)--(agg);
 \end{tikzpicture}
-\caption{Software data flow. Blue: acquisition; green: annotation; orange: learning and evaluation.}
+\caption{Software data flow: acquisition (blue), annotation (green), learning and evaluation (orange).}
 \label{fig:software}
 \end{figure}
 
-\subsection{Labels}
+\subsection{Reference masks}
 Each pixel of a board crop receives
 \begin{equation}
 y(\mathbf{x})\in\{0,1,2,255\}:\quad 0=\text{background},\ 1=\text{coating present},\ 2=\text{coating absent},\ 255=\text{ignored}.
 \label{eq:labelspace}
 \end{equation}
-Ignored pixels enter neither the loss nor any metric. The board region is $\mathcal{B}=\{y\neq0\}$. The board outline is a polygon; for 57 images it was refined with GrabCut \citep{rother2004grabcut}.
+Ignored pixels enter neither the loss nor any metric. The board region $\mathcal{B}=\{y\neq0\}$ is a polygon outline, refined with GrabCut \citep{rother2004grabcut} for 57 images.
 
-\paragraph{UV threshold.} Inside $\mathcal{B}$ the coating label comes from the green channel $g$, which carries most of the fluorescence (Figure~\ref{fig:green_hist}). With the on-board histogram $p(g)$, $\omega(t)=\sum_{g\le t}p(g)$ and $\mu(t)=\sum_{g\le t}g\,p(g)$, Otsu's threshold \citep{otsu1979} maximises the between-class variance
+\paragraph{UV coated folders.} Let $g(\mathbf{x})$ be the green channel after a $7\times7$ Gaussian blur and $v(\mathbf{x})$ the maximum over the three blurred channels. With the on-board histogram $p(g)$, $\omega(t)=\sum_{g\le t}p(g)$, $\mu(t)=\sum_{g\le t}g\,p(g)$ and the total mean $\mu_T=\mu(255)$, Otsu's threshold \citep{otsu1979} maximises the between-class variance
 \begin{equation}
 \sigma_B^2(t)=\frac{\big[\mu_T\,\omega(t)-\mu(t)\big]^2}{\omega(t)\,\big[1-\omega(t)\big]},\qquad t_\mathrm{Otsu}=\arg\max_t\sigma_B^2(t).
 \label{eq:otsu}
 \end{equation}
-Uncoated substrate also fluoresces weakly, and a fully coated board can give a unimodal histogram, so the threshold is floored at $t^\star=\max(t_\mathrm{Otsu},90)$ with an ignore band $\delta=12$. Both values were set by inspecting the histograms, not optimised. With glare $\mathcal{G}=\{\max_c I_c\ge250\}$, dark pixels $\mathcal{D}$ and an edge band $\partial_r\mathcal{B}$,
+Uncoated substrate fluoresces weakly and a well-coated board can give a unimodal histogram, so the threshold is floored at $t^\star=\max(t_\mathrm{Otsu},90)$ and a band of $\delta=12$ grey levels around it is ignored. Both constants were set by inspecting histograms, not by optimisation. With the glare set $\mathcal{G}=\{\mathbf{x}: I_\mathrm{green}(\mathbf{x})\ge250\}$ on the unblurred image, an edge band $\mathcal{E}$ inside the outline and a $3\times3$ morphological opening $\mathcal{O}\{\cdot\}$,
 \begin{equation}
 y(\mathbf{x})=\begin{cases}
-255,&|g(\mathbf{x})-t^\star|\le\delta\ \lor\ \mathbf{x}\in\mathcal{G}\cup\mathcal{D}\cup\partial_r\mathcal{B},\\
-1,&g(\mathbf{x})>t^\star+\delta,\\
-2,&g(\mathbf{x})<t^\star-\delta,
+255,&\mathbf{x}\in\mathcal{G}\cup\mathcal{E},\\
+1,&\mathbf{x}\in\mathcal{O}\{g>t^\star+\delta\},\\
+2,&\mathbf{x}\in\mathcal{O}\{g<t^\star-\delta\ \wedge\ v\ge55\},\\
+255,&\text{otherwise},
 \end{cases}\qquad \mathbf{x}\in\mathcal{B}.
 \label{eq:uvlabel}
 \end{equation}
-The edge band, glare and dark pixels explain the 13.6\,\% ignored pixels on uncoated UV boards.
+The last case covers the threshold band, dark pixels ($v<55$) and small regions removed by the opening. The width of $\mathcal{E}$ is 1--4\,\% of the board's short side; it differed between generation passes, and some passes also ignored dark pixels close to the edge.
 
-\paragraph{Folder rule.} Uncoated folders are labelled \emph{absent} everywhere and the white-light proper folder \emph{present} everywhere; Eq.~\eqref{eq:uvlabel} applies to the two coated UV folders. White-light labels therefore encode what was done to the board, not what is visible.
+\paragraph{Other folders.} Images of uncoated boards are labelled absent on $\mathcal{B}\setminus(\mathcal{G}\cup\mathcal{E})$, which explains the 13.6\,\% ignored pixels in Table~\ref{tab:inventory}. White-light images are labelled absent (none) or present (proper) on the whole board, so their labels encode the folder, not visible coating.
 
 \begin{figure}[htbp]\centering
 \privfig{fig_otsu_anatomy.png}{\textwidth}
-\caption{UV label on a partially coated board: (a) obscured image; (b) green histogram, $\sigma_B^2(t)$, $t_\mathrm{Otsu}$ (dotted), $t^\star$ (red) and ignore band (grey); (c) label.}
+\caption[Mask generation for one partial image]{Mask generation for one partial image: (a) degraded image; (b) green histogram, normalised $\sigma_B^2(t)$, $t_\mathrm{Otsu}$ (dotted), $t^\star$ (red) and ignored band (grey); (c) resulting mask.}
 \label{fig:otsu}
 \end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{\figdir/fig_green_hist.png}
-\caption{Green channel over all 410 UV images. (a) $p(g\mid y)$: \emph{absent} peaks at $g\approx20$ (substrate) and $65$ (weak intrinsic fluorescence), \emph{present} at $g\approx130$. (b) On-board distribution per condition: partial and proper nearly coincide.}
+\caption[Green-channel distributions of the UV images]{Green channel of all 410 UV images (4$\times$ sub-sampled). (a) Distribution per mask class. (b) On-board distribution per condition.}
 \label{fig:green_hist}
 \end{figure}
 
-\paragraph{Provenance.} Label proposals were generated by scripted passes of the rules above, partly AI-assisted, and loaded into the review workspace. Of 712 imported images, 701 were set to \emph{Completed}; the other 11 (white-light proper) were excluded. The edit log of the final masks records no manual pixel corrections, and the logged review time has a median of 0.5~s per image. The labels are therefore the output of Eq.~\eqref{eq:uvlabel} and the folder rule, not independent manual annotation.
+The \emph{absent} class has modes near $g\approx20$ (substrate) and $g\approx65$ (weak fluorescence of uncoated areas), the \emph{present} class near $g\approx130$ (Figure~\ref{fig:green_hist}a). The on-board distributions of partial and proper images nearly coincide (Figure~\ref{fig:green_hist}b).
+
+\paragraph{Provenance.} The masks were generated with the rules above and stored, with an edit log, in the annotation workspace. Of the 712 imported images, 701 were marked \emph{Completed} and used; the other 11 (white light, proper) were excluded. The edit log records no manual pixel corrections to the final masks, and the logged review time has a median of 0.5~s per image. The masks are therefore rule-generated references, not independently verified ground truth, and agreement with them is not a measure of physical coating accuracy.
 
 \subsection{Dataset and folds}
-Each crop is the outline's bounding box plus a 4\,\% margin, rotated to landscape and resized so that its long side is at most 2048~px. Consecutive photographs of one board are 2--3~s apart, so a random split would place near-duplicates in training and test. The images of each folder $f$ are sorted by capture time $\tau$ and cut into $K=5$ contiguous blocks:
+Each crop is the bounding box of the outline plus a 4\,\% margin, rotated to landscape and resized so that its long side is at most 2048~px. Consecutive photographs are typically 2--3~s apart, so a random split would place near-identical images in training and test. The images of each folder $f$ are therefore sorted by capture time $\tau$ and cut into $K=5$ contiguous blocks:
 \begin{equation}
 \mathrm{fold}(i)=\left\lfloor \frac{K\cdot\operatorname{rank}_f(\tau_i)}{n_f}\right\rfloor,\qquad
-\mathcal{D}^{(k)}_\mathrm{test}=F_k,\quad \mathcal{D}^{(k)}_\mathrm{val}=F_{(k+1)\bmod K},\quad \mathcal{D}^{(k)}_\mathrm{train}=\text{the other three}.
+\mathcal{D}^{(k)}_\mathrm{test}=F_k,\quad \mathcal{D}^{(k)}_\mathrm{val}=F_{(k+1)\bmod K},\quad \mathcal{D}^{(k)}_\mathrm{train}=\textstyle\bigcup_{j\notin\{k,(k+1)\bmod K\}}F_j,
 \label{eq:folds}
 \end{equation}
-Every fold contains every condition. Time blocks are a proxy for boards: a board photographed in two blocks can still appear on both sides of a split. The 15 UV groups (folder, block) are the resampling clusters of the bootstrap (Section~\ref{sec:stats}).
+where $\operatorname{rank}_f$ is the 0-based rank within the $n_f$ images of folder $f$ and $F_k$ is the union of block $k$ of every folder. Every fold contains every condition. The 15 UV groups (folder, block) are the resampling clusters of the bootstrap (Section~\ref{sec:stats}).

@@ -1,15 +1,15 @@
 \section{Research problem, objectives and boundaries}
 \subsection{Industry status}
-The main use of this technology is to protect PCB core components, such as ICs, capacitors, and resistors, from natural elements such as moisture and other potential contaminants that can pose a reliability risk. This process can be inspected with vision systems; however, conformal coating is transparent, allowing ordinary light to pass through and making inspection complicated. To perform this test, ultraviolet fluorescent light can reveal the coating solution. It is important to note that fluorescence itself cannot estimate coating thickness or other parameters such as curing state, long-term protection, or adhesion. These matters are addressed in IPC-HDBK-830A for processing, coverage, and inspection, and in IPC-A-610J for assembled-board acceptability criteria, which include thickness and whole-board coverage specifications \citep{ipchdbk830a,ipca610j,ipccc830c}.
+Conformal coating protects PCB components such as ICs, capacitors and resistors from moisture and contaminants that pose a reliability risk. The coating is transparent under ordinary light, which makes visual inspection difficult; a fluorescent tracer added to the coating makes it visible under ultraviolet (UV) excitation. Fluorescence does not measure coating thickness, curing state, long-term protection or adhesion. These properties are covered by IPC-HDBK-830A for processing, coverage and inspection, and by IPC-A-610J for assembled-board acceptability, including thickness and coverage criteria \citep{ipchdbk830a,ipca610j,ipccc830c}.
 
-In this scenario the device under test (DUT) is a PCB panel populated with several smaller boards and placed in a fixed position. Its long side is taken as 70~mm in this report; the photographed outline has an aspect ratio of about 1.75:1 (Section~\ref{sec:impl}). Commercial systems add oblique cameras for specific PCB areas \citep{goepelcci,mirteccci}.
+The device under test (DUT) is a PCB panel carrying several smaller boards, placed in a fixed position. Its long side is taken as 70~mm; the imaged outline has an aspect ratio of about 1.75:1 (Section~\ref{sec:impl}).
 
 \subsection{Research questions}
-UV bubble inspection with classical methods and CNNs \citep{lee2021cnn,lee2021transfer}, YOLOv8 tiling under controlled UV intensity \citep{choi2024uv} and detectors for dewetting and capillary defects \citep{patel2026coverage} have all been published. A CNN applied to UV coating images is therefore not new. This semester project asks narrower, measurable questions on one DUT design:
+Published work already applies CNNs and object detectors to UV images of coated PCBs (Section~\ref{sec:litresearch}). This project therefore tests narrower questions on UV photographs of one DUT design:
 \begin{enumerate}[leftmargin=*,label=Q\arabic*.]
-\item Does a segmentation network reproduce the UV coating mask better than a threshold? Measure: $\mathrm{mIoU}_\mathrm{coat}$ with paired cluster-bootstrap intervals.
-\item Can predicted coverage classify a board as uncoated, partially coated or properly coated? Measures: condition accuracy, share of partial boards accepted, share of proper boards rejected.
-\item Does predictive entropy select the boards that should go to manual review? Measure: error of the automatic decisions against the review fraction.
-\item Does inference fit a one-second budget on a CPU? Measure: median and p99 latency.
+\item How closely do segmentation networks reproduce rule-generated reference masks of the coating, compared with threshold methods? Metric: $\mathrm{mIoU}_\mathrm{coat}$ with paired cluster-bootstrap intervals.
+\item Can predicted coating coverage assign an image to the uncoated, partial or proper condition? Metrics: three-class accuracy; for the accept/reject decision, the number of partial images accepted and proper images rejected.
+\item Does predictive entropy identify the images whose automatic decision is wrong? Metrics: error of the automatic decisions and review workload as functions of the review fraction.
+\item Does single-image inference fit within 1~s on a CPU? Metrics: median and 99th-percentile latency.
 \end{enumerate}
-\emph{Out of scope:} coating thickness, small defects such as bubbles, and acceptance against a coating drawing, which was not available.
+Coating thickness, small defects such as bubbles, and acceptance against the coating drawing, which was not available, are out of scope.
