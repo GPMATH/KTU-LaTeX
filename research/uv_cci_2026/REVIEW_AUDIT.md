@@ -2,10 +2,10 @@
 
 Compiled final PDF compared with source PDF annotations. This is an automated text check, not a substitute for visual inspection of short selected phrases.
 
-- Original pages: 42; revised pages: 53
+- Original pages: 42; revised pages: 30
 - Annotation notes inspected: 114; removal notes: 108
 - Short/ambiguous removals requiring manual visual inspection: 21
-- Longer removals with potential text overlap requiring review: 10
+- Longer removals with potential text overlap requiring review: 1
 - Source catalog rows (retained as companion data, not printed): 74
 
 ## Critical checks
@@ -46,7 +46,7 @@ Compiled final PDF compared with source PDF annotations. This is an automated te
 | 11 | 3.1 mechanicsm to protect and variability of materiasl Confo | REWRITE / meaning check |
 | 11 | remove | PASS: no substantial eight-word overlap |
 | 11 | remove | MANUAL: short highlight |
-| 11 | Remove | REVIEW: 22% overlap |
+| 11 | Remove | PASS: no substantial eight-word overlap |
 | 11 | Remove | PASS: no substantial eight-word overlap |
 | 12 | Remove | PASS: no substantial eight-word overlap |
 | 12 | Remove | MANUAL: short highlight |
@@ -58,7 +58,7 @@ Compiled final PDF compared with source PDF annotations. This is an automated te
 | 12 | Remove | PASS: no substantial eight-word overlap |
 | 12 | Remove | MANUAL: short highlight |
 | 12 | Remove | MANUAL: short highlight |
-| 12 | Remove | REVIEW: 35% overlap |
+| 12 | Remove | PASS: no substantial eight-word overlap |
 | 12 | Remove | MANUAL: short highlight |
 | 12 | Remove | MANUAL: short highlight |
 | 12 | Remove | PASS: no substantial eight-word overlap |
@@ -70,19 +70,19 @@ Compiled final PDF compared with source PDF annotations. This is an automated te
 | 13 | Remove | PASS: no substantial eight-word overlap |
 | 13 | Remove | PASS: no substantial eight-word overlap |
 | 13 | Remove | PASS: no substantial eight-word overlap |
-| 14 | Remove | REVIEW: 32% overlap |
-| 14 | Remove | MANUAL: short highlight |
-| 14 | Remove | REVIEW: 38% overlap |
-| 14 | Remove | PASS: no substantial eight-word overlap |
-| 14 | Remove | PASS: no substantial eight-word overlap |
-| 14 | Remove | REVIEW: 33% overlap |
-| 14 | Remove | PASS: no substantial eight-word overlap |
 | 14 | Remove | PASS: no substantial eight-word overlap |
 | 14 | Remove | MANUAL: short highlight |
+| 14 | Remove | REVIEW: 21% overlap |
+| 14 | Remove | PASS: no substantial eight-word overlap |
+| 14 | Remove | PASS: no substantial eight-word overlap |
+| 14 | Remove | PASS: no substantial eight-word overlap |
 | 14 | Remove | PASS: no substantial eight-word overlap |
 | 14 | Remove | PASS: no substantial eight-word overlap |
 | 14 | Remove | MANUAL: short highlight |
-| 14 | Remove | REVIEW: 59% overlap |
+| 14 | Remove | PASS: no substantial eight-word overlap |
+| 14 | Remove | PASS: no substantial eight-word overlap |
+| 14 | Remove | MANUAL: short highlight |
+| 14 | Remove | PASS: no substantial eight-word overlap |
 | 14 | Remove | PASS: no substantial eight-word overlap |
 | 14 | Remove | PASS: no substantial eight-word overlap |
 | 15 | Remove | MANUAL: short highlight |
@@ -100,8 +100,8 @@ Compiled final PDF compared with source PDF annotations. This is an automated te
 | 17 | Remove | PASS: no substantial eight-word overlap |
 | 17 | Remove | PASS: no substantial eight-word overlap |
 | 17 | Remove | PASS: no substantial eight-word overlap |
-| 17 | Remove | REVIEW: 35% overlap |
-| 18 | Remove | REVIEW: 29% overlap |
+| 17 | Remove | PASS: no substantial eight-word overlap |
+| 18 | Remove | PASS: no substantial eight-word overlap |
 | 18 | Remove | MANUAL: short highlight |
 | 18 | Remove | PASS: no substantial eight-word overlap |
 | 18 | Remove | PASS: no substantial eight-word overlap |
@@ -111,14 +111,14 @@ Compiled final PDF compared with source PDF annotations. This is an automated te
 | 19 | Remove | PASS: no substantial eight-word overlap |
 | 19 | remove | PASS: no substantial eight-word overlap |
 | 19 | remov e | PASS: no substantial eight-word overlap |
-| 20 | remove | REVIEW: 29% overlap |
+| 20 | remove | PASS: no substantial eight-word overlap |
 | 20 | remove | PASS: no substantial eight-word overlap |
 | 20 | remove | PASS: no substantial eight-word overlap |
 | 20 | remove | MANUAL: short highlight |
 | 21 | remove | MANUAL: short highlight |
 | 21 | remove | PASS: no substantial eight-word overlap |
 | 21 | remove | PASS: no substantial eight-word overlap |
-| 21 | remove | REVIEW: 23% overlap |
+| 21 | remove | PASS: no substantial eight-word overlap |
 | 21 | remove | PASS: no substantial eight-word overlap |
 | 21 | remove | PASS: no substantial eight-word overlap |
 | 21 | remove | PASS: no substantial eight-word overlap |
