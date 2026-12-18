@@ -1,0 +1,15 @@
+\section{Research problem, objectives and boundaries}
+\subsection{Industry status}
+The main use of this technology is to protect PCB core components, such as ICs, capacitors, and resistors, from natural elements such as moisture and other potential contaminants that can pose a reliability risk. This process can be inspected with vision systems; however, conformal coating is transparent, allowing ordinary light to pass through and making inspection complicated. To perform this test, ultraviolet fluorescent light can reveal the coating solution. It is important to note that fluorescence itself cannot estimate coating thickness or other parameters such as curing state, long-term protection, or adhesion. These matters are addressed in IPC-HDBK-830A for processing, coverage, and inspection, and in IPC-A-610J for assembled-board acceptability criteria, which include thickness and whole-board coverage specifications \citep{ipchdbk830a,ipca610j,ipccc830c}.
+
+In this scenario the device under test (DUT) is a PCB panel populated with several smaller boards and placed in a fixed position. Its long side is taken as 70~mm in this report; the photographed outline has an aspect ratio of about 1.75:1 (Section~\ref{sec:impl}). Commercial systems add oblique cameras for specific PCB areas \citep{goepelcci,mirteccci}.
+
+\subsection{Research questions}
+UV bubble inspection with classical methods and CNNs \citep{lee2021cnn,lee2021transfer}, YOLOv8 tiling under controlled UV intensity \citep{choi2024uv} and detectors for dewetting and capillary defects \citep{patel2026coverage} have all been published. A CNN applied to UV coating images is therefore not new. This semester project asks narrower, measurable questions on one DUT design:
+\begin{enumerate}[leftmargin=*,label=Q\arabic*.]
+\item Does a segmentation network reproduce the UV coating mask better than a threshold? Measure: $\mathrm{mIoU}_\mathrm{coat}$ with paired cluster-bootstrap intervals.
+\item Can predicted coverage classify a board as uncoated, partially coated or properly coated? Measures: condition accuracy, share of partial boards accepted, share of proper boards rejected.
+\item Does predictive entropy select the boards that should go to manual review? Measure: error of the automatic decisions against the review fraction.
+\item Does inference fit a one-second budget on a CPU? Measure: median and p99 latency.
+\end{enumerate}
+\emph{Out of scope:} coating thickness, small defects such as bubbles, and acceptance against a coating drawing, which was not available.

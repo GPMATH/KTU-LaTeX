@@ -1,0 +1,52 @@
+\section{Discussion and conclusions}\label{sec:discussion}
+\subsection{Why a 0.96 segmentation gives a one-in-three partial escape}
+The networks reproduce the label rule well (Q1), but the labels describe fluorescence, not acceptability. A properly coated board has about 36\,\% of its inspectable area labelled \emph{absent} (component bodies, sidewalls, intended keep-out areas), and a partial board about 39\,\%. Global coverage mixes intended keep-out with real misses, so the two classes overlap ($d'=0.64$) whatever the segmentation quality. The fix is in the decision variable: with a registered coating plan, the must-coat ratio $C_R$ and the hole rule of Eq.~\eqref{eq:decision} replace global $C$. Whether this separates partial from proper is the main untested hypothesis of this project.
+
+The augmentation ablation points the same way: the model that agrees best with the labels (0.982) makes the worst acceptance decisions (specificity 0.515). Model selection should use a board-level criterion on independent boards.
+
+\subsection{Choosing a model}
+With NOK prevalence $\pi$, costs $c_\mathrm{FN}$ (escaped NOK board), $c_\mathrm{FP}$ (rejected good board) and $c_\mathrm{R}$ (manual review), review fraction $\rho$, and $a_N$, $a_P$ the fractions of NOK and good boards left to the automatic decision, the expected cost per board with error-free review is
+\begin{equation}
+\Pi(m,\rho)=\pi\,a_N\,(1-\mathrm{Sens}_\mathrm{auto})\,c_\mathrm{FN}+(1-\pi)\,a_P\,(1-\mathrm{Spec}_\mathrm{auto})\,c_\mathrm{FP}+\rho\,c_\mathrm{R},
+\label{eq:cost}
+\end{equation}
+with sensitivity and specificity measured on the automatically decided boards. On present evidence U-Net is preferred: it ties SegFormer in accuracy, meets the one-second budget on four threads, and rejects the fewest proper boards. DeepLabV3+ is the fallback for a slow PC. The cost ratio $c_\mathrm{FN}/c_\mathrm{FP}$ and the takt time are not known yet.
+
+\subsection{Threats to validity}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Unknown number of physical boards.} No board identifiers were recorded. With $n_b$ boards photographed $m$ times each and intra-board correlation $\rho_\mathrm{icc}$, the effective sample size is
+\begin{equation}
+n_\mathrm{eff}=\frac{n_b\,m}{1+(m-1)\,\rho_\mathrm{icc}},
+\label{eq:designeffect}
+\end{equation}
+which tends to $n_b$ as $\rho_\mathrm{icc}\to1$. If few boards were used, the 410 UV images are close to a handful of independent observations, and the intervals are too narrow.
+\item \textbf{One session per condition.} Each condition occupies one time window on one morning (Table~\ref{tab:inventory}). Condition is confounded with session: board placement, lamp position, ambient light. The white-light result (0.990) shows how far session cues alone can go.
+\item \textbf{Label provenance and circularity.} The masks are the output of a threshold rule and a folder rule; no manual corrections are logged and there is no second annotator. Pixel metrics partly measure agreement with Eq.~\eqref{eq:uvlabel}, and the global baseline is scored against its own construction.
+\item \textbf{Ground truth for ``proper''.} No coating drawing or independent inspection confirmed that the proper boards meet specification, or which zones were left uncoated on the partial boards.
+\item \textbf{Optics.} A phone camera with automatic ISO, an unrecorded lamp and no dark or flat frames; the physical scale is assumed, not calibrated.
+\end{enumerate}
+
+\subsection{Open items}
+\begin{table}[htbp]\centering\footnotesize
+\caption{Open items by priority.}\label{tab:missing}
+\begin{tabularx}{\textwidth}{c X X}\toprule
+\# & Item & Purpose\\\midrule
+1 & Board identifiers and a re-run grouped by board & Leakage-free splits; $n_\mathrm{eff}$ (Eq.~\ref{eq:designeffect})\\
+2 & New session with fresh boards of all conditions, no retraining & Separates coating from session recognition\\
+3 & Coating drawing registered to the image & $C_R$, $C_K$ instead of global $C$\\
+4 & Independent inspection of the proper and partial boards; second annotator & Ground truth not derived from the threshold\\
+5 & Fixed camera, recorded lamp and filter, dark/flat frames, scale target & Reproducible optics; calibrated $\Delta$\\
+6 & Full-cycle timing on the factory PC & Feasibility against the takt time\\
+\bottomrule\end{tabularx}
+\end{table}
+
+\subsection{Conclusions}
+On 410 UV photographs of one board design, taken in one session per condition:
+\begin{itemize}[leftmargin=*]
+\item U-Net and SegFormer-B0 reproduce threshold-derived coating masks with $\mathrm{mIoU}_\mathrm{coat}=0.96$, 0.09 above a fitted global threshold, and are well calibrated ($\mathrm{ECE}\le0.01$).
+\item Uncoated boards are separated from coated boards without error by the networks.
+\item Partial and proper coating are confused about one time in three: U-Net accepts 38 of 119 partial boards and rejects 44 of 134 proper boards. Global coverage is the limiting variable, not segmentation.
+\item Entropy-based review lowers the automatic error from 20 to 6\,\% at a 50\,\% review rate.
+\item U-Net inference takes 0.71~s (median, four CPU threads).
+\end{itemize}
+These results describe this image set. Before any automated acceptance, the system needs board identities, an independent session, a coating drawing and independently inspected boards.
